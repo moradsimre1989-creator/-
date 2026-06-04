@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>أطلس الحيوانات - عالم الطبيعة</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .atlas-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        gap: 1.4rem;
+        margin-bottom: 1rem;
+      }
+
+      .animal-card {
+        background: #fff;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.09);
+        border: 1px solid rgba(22, 163, 74, 0.18);
+        transition: transform 0.22s, box-shadow 0.22s;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .animal-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
+      }
+
+      .animal-img-wrap {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        background: linear-gradient(135deg, #d1fae5, #bbf7d0);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        font-size: 5rem;
+        flex-shrink: 0;
+      }
+
+      .animal-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: none;
+      }
+
+      .animal-img-wrap img.loaded {
+        display: block;
+      }
+
+      .animal-emoji {
+        transition: opacity 0.3s;
+      }
+
+      .animal-body {
+        padding: 1rem 1.1rem 1.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        flex: 1;
+      }
+
+      .animal-name {
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: #18392c;
+        margin: 0;
+      }
+
+      .animal-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+      }
+
+      .tag {
+        background: #f0fff4;
+        border: 1px solid rgba(22, 163, 74, 0.28);
+        border-radius: 20px;
+        padding: 0.2rem 0.65rem;
+        font-size: 0.78rem;
+        color: #166534;
+        font-weight: 600;
+      }
+
+      .animal-fact {
+        color: #3d5c39;
+        font-size: 0.9rem;
+        line-height: 1.65;
+        margin: 0;
+        flex: 1;
+      }
+
+      .animal-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 0.3rem;
+      }
+
+      .btn-sound {
+        flex: 1;
+        background: linear-gradient(135deg, #ef4444, #b91c1c);
+        color: #fff;
+        border: none;
+        padding: 0.7rem 0.4rem;
+        border-radius: 14px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: inherit;
+        transition: opacity 0.2s, transform 0.1s;
+      }
+
+      .btn-fact {
+        flex: 1;
+        background: linear-gradient(135deg, #22c55e, #15803d);
+        color: #fff;
+        border: none;
+        padding: 0.7rem 0.4rem;
+        border-radius: 14px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: inherit;
+        transition: opacity 0.2s, transform 0.1s;
+      }
+
+      .btn-sound:hover,
+      .btn-fact:hover {
+        opacity: 0.88;
+        transform: scale(1.03);
+      }
+
+      .btn-sound.playing {
+        animation: soundPulse 0.7s ease-in-out infinite alternate;
+      }
+
+      @keyframes soundPulse {
+        from { opacity: 1; }
+        to   { opacity: 0.5; }
+      }
+
+      @media (max-width: 520px) {
+        .atlas-grid {
+          grid-template-columns: 1fr 1fr;
+          gap: 0.8rem;
+        }
+        .animal-name { font-size: 1.1rem; }
+        .animal-fact { font-size: 0.8rem; }
+        .btn-sound, .btn-fact { font-size: 0.78rem; padding: 0.55rem 0.3rem; }
+      }
+
+      @media (max-width: 340px) {
+        .atlas-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <a class="back-link" href="index.html">← عودة إلى الرئيسية</a>
+        <h1>🦁 أطلس الحيوانات</h1>
+      </header>
+
+      <section class="hero-card">
+        <div class="hero-content">
+          <p class="hero-title">تعرّف على الحيوانات بأصواتها الحقيقية!</p>
+          <p class="hero-text">اضغط 🔊 لتسمع صوت الحيوان، أو 📖 لتسمع معلومة مثيرة عنه.</p>
+        </div>
+        <div class="hero-illustration">🌍</div>
+        <div style="margin-top:.8rem">
+          <a href="worksheet-atlas.html" class="btn btn-primary" style="text-decoration:none;display:inline-block">📋 ورقة عمل</a>
+        </div>
+      </section>
+
+      <section class="page-section">
+        <div class="atlas-grid" id="atlasGrid"></div>
+      </section>
+
+      <footer class="bottom-nav">
+        <a class="nav-item" href="index.html">🏠 الرئيسية</a>
+        <a class="nav-item" href="games.html">🧠 الألعاب</a>
+        <a class="nav-item" href="gallery.html">📤 رفع</a>
+        <a class="nav-item" href="classroom.html">💬 الرسائل</a>
+        <a class="nav-item" href="index.html">👤 الملف</a>
+      </footer>
+    </main>
+
+    <div id="toast" class="toast" aria-live="polite" hidden></div>
+    <script src="script.js"></script>
+    <script>
+      const animals = [
+        {
+          nameAr: "الأسد",
+          emoji: "🦁",
+          wikiTitle: "Lion",
+          tags: ["🌍 السافانا الأفريقية", "🥩 آكل لحوم", "⏳ 14 سنة"],
+          fact: "الأسد ملك الغابة! يعيش في مجموعات تُسمى القطيع. زئيره يُسمع على بعد 8 كيلومترات. ينام ما يصل إلى 20 ساعة يومياً!",
+          sound: "أررررر! زئير الأسد! أرررررر!",
+          soundSearch: "lion roar",
+          directUrl: "https://upload.wikimedia.org/wikipedia/commons/d/d3/Lionroar.wav"
+        },
+        {
+          nameAr: "الفيل",
+          emoji: "🐘",
+          wikiTitle: "African_bush_elephant",
+          tags: ["🌍 أفريقيا وآسيا", "🌿 آكل نباتات", "⏳ 70 سنة"],
+          fact: "الفيل أضخم حيوان بري على الأرض! يستخدم خرطومه للشرب والاستحمام وحمل الأشياء. يشرب ما يصل إلى 190 لتراً من الماء يومياً!",
+          sound: "بوووووو! أنا الفيل الضخم! بووووووو!",
+          soundSearch: "elephant call audio",
+          directUrl: "https://upload.wikimedia.org/wikipedia/commons/6/6b/Bee-Threat-Elicits-Alarm-Call-in-African-Elephants-pone.0010346.s001.ogg"
+        },
+        {
+          nameAr: "الزرافة",
+          emoji: "🦒",
+          wikiTitle: "Giraffe",
+          tags: ["🌍 أفريقيا", "🌿 آكل نباتات", "⏳ 25 سنة"],
+          fact: "الزرافة أطول حيوان في العالم! يمكن أن يصل طولها إلى 6 أمتار. رقبتها وحدها قد تبلغ مترين! ولسانها أزرق اللون.",
+          sound: "أنا الزرافة! أطول حيوان في العالم! أصلُ إلى أعلى الأشجار!",
+          soundSearch: "giraffe sound"
+        },
+        {
+          nameAr: "الدلفين",
+          emoji: "🐬",
+          wikiTitle: "Bottlenose_dolphin",
+          tags: ["🌊 المحيطات", "🐟 يأكل أسماكاً", "⏳ 40 سنة"],
+          fact: "الدلفين من أذكى الحيوانات في العالم! يتواصل بنظام صوتي خاص ويستطيع التعرف على نفسه في المرآة. يساعد أحياناً البشر في البحر!",
+          sound: "كيك كيك كيك! صفير الدولفين! كيك كيك! أنا أذكى حيوان في البحر!",
+          soundSearch: "dolphin sound clicks"
+        },
+        {
+          nameAr: "النسر",
+          emoji: "🦅",
+          wikiTitle: "Bald_eagle",
+          tags: ["🏔️ الجبال", "🥩 آكل لحوم", "⏳ 30 سنة"],
+          fact: "النسر ملك الطيور! يرى فريسته من ارتفاع 3 كيلومترات. جناحاه يمتدان لأكثر من مترين ويطير بسرعة 120 كم في الساعة!",
+          sound: "كيك كيك! صرخة النسر الحاد!",
+          soundSearch: "bald eagle cry sound",
+          directUrl: "https://upload.wikimedia.org/wikipedia/commons/5/59/Bald_Eagle_Yellowstone_National_Park.ogg"
+        },
+        {
+          nameAr: "الحرباء",
+          emoji: "🦎",
+          wikiTitle: "Chameleon",
+          tags: ["🌿 الغابات الاستوائية", "🦟 حشرات", "⏳ 5 سنوات"],
+          fact: "الحرباء تغيّر لونها ليس فقط للتمويه، بل للتعبير عن مشاعرها! عيناها تتحرك في اتجاهين مختلفين في آن واحد.",
+          sound: "سسسسس! أنا الحرباء الصامتة! أتغير لوني وأختبئ! سسسسس!",
+          soundSearch: "chameleon hiss sound"
+        },
+        {
+          nameAr: "الذئب",
+          emoji: "🐺",
+          wikiTitle: "Wolf",
+          tags: ["🌲 الغابات", "🥩 آكل لحوم", "⏳ 12 سنة"],
+          fact: "الذئب يعيش في مجموعة منظمة تُسمى القطيع بقيادة زعيم. يتواصل أفراد القطيع بالعواء ويسمع صوتهم على بعد كيلومترات!",
+          sound: "أووووووه! عواء الذئب!",
+          soundSearch: "wolf howling sound",
+          directUrl: "https://upload.wikimedia.org/wikipedia/commons/8/87/Wolf_howls.ogg"
+        },
+        {
+          nameAr: "الضفدع",
+          emoji: "🐸",
+          wikiTitle: "Frog",
+          tags: ["💧 بالقرب من الماء", "🦟 حشرات", "⏳ 10 سنوات"],
+          fact: "الضفدع يتنفس عبر جلده! يبدأ حياته بيضة ثم يصبح شرغوفاً يسبح في الماء ثم ضفدعاً يعيش على الأرض وفي الماء معاً.",
+          sound: "نقنق! نقنق نقنق!",
+          soundSearch: "frog croaking sound",
+          directUrl: "https://upload.wikimedia.org/wikipedia/commons/9/9f/Single_Frog_Croak.oga"
+        }
+      ];
+
+      // ══ Real Animal Sounds ══════════════════════════════
+      const soundCache = {};
+      let activeAudio    = null;
+      let activeSoundBtn = null;
+
+      // Fetch real animal sound — uses verified direct URLs first
+      async function fetchRealSound(animal) {
+        const key = animal.nameAr;
+        if (soundCache[key] !== undefined) return soundCache[key];
+
+        // ── Priority 1: hardcoded verified URL ──
+        if (animal.directUrl) {
+          soundCache[key] = animal.directUrl;
+          return animal.directUrl;
+        }
+
+        // ── Priority 2: Wikipedia article audio files ──
+        try {
+          const r = await fetch(
+            `https://en.wikipedia.org/w/api.php?action=query` +
+            `&titles=${encodeURIComponent(animal.wikiTitle)}` +
+            `&generator=images&gimlimit=50` +
+            `&prop=imageinfo&iiprop=url|mediatype` +
+            `&format=json&origin=*`
+          );
+          const d = await r.json();
+          const pages = d.query?.pages || {};
+          const audioPage = Object.values(pages).find(p =>
+            p.imageinfo?.[0]?.mediatype === "AUDIO"
+          );
+          if (audioPage?.imageinfo?.[0]?.url) {
+            soundCache[key] = audioPage.imageinfo[0].url;
+            return soundCache[key];
+          }
+        } catch {}
+
+        soundCache[key] = null;
+        return null;
+      }
+
+      // Pre-fetch all sounds quietly on page load
+      function preFetchSounds() {
+        animals.forEach(a => fetchRealSound(a));
+      }
+
+      // Stop all audio & TTS
+      function stopAll() {
+        if (activeAudio) {
+          activeAudio.pause();
+          activeAudio.src = "";
+          activeAudio = null;
+        }
+        speechSynthesis.cancel();
+        if (activeSoundBtn) {
+          activeSoundBtn.classList.remove("playing");
+          activeSoundBtn.textContent = "🔊 صوت الحيوان";
+          activeSoundBtn = null;
+        }
+      }
+
+      // Play real audio URL (no crossOrigin needed for playback)
+      function playAudioUrl(url, animal, btn) {
+        const audio = new Audio(url);
+        activeAudio  = audio;
+        btn.textContent = "⏹ إيقاف";
+
+        function done() {
+          btn.classList.remove("playing");
+          btn.textContent = "🔊 صوت الحيوان";
+          if (activeSoundBtn === btn) activeSoundBtn = null;
+          activeAudio = null;
+        }
+
+        audio.onended = done;
+        audio.onerror = () => { done(); useTTS(animal, btn); };
+        audio.play().catch(() => { done(); useTTS(animal, btn); });
+      }
+
+      // TTS fallback (onomatopoeia)
+      function useTTS(animal, btn) {
+        if (activeSoundBtn !== btn) return;
+        btn.textContent = "⏹ إيقاف";
+        speakArabic(animal.sound, () => {
+          if (activeSoundBtn === btn) {
+            btn.classList.remove("playing");
+            btn.textContent = "🔊 صوت الحيوان";
+            activeSoundBtn = null;
+          }
+        });
+      }
+
+      // Button click handler
+      async function playAnimalSound(animal, btn) {
+        if (activeSoundBtn === btn) { stopAll(); return; }
+        stopAll();
+
+        activeSoundBtn = btn;
+        btn.classList.add("playing");
+        btn.textContent = "⏳ جاري التحميل...";
+
+        const url = await fetchRealSound(animal);
+        if (activeSoundBtn !== btn) return;
+
+        if (url) {
+          playAudioUrl(url, animal, btn);
+        } else {
+          useTTS(animal, btn);
+        }
+      }
+
+      function speakText(text) { speakArabic(text); }
+
+      async function fetchWikiImage(wikiTitle) {
+        try {
+          const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`;
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          const data = await res.json();
+          return data.originalimage?.source || data.thumbnail?.source || null;
+        } catch {
+          return null;
+        }
+      }
+
+      function buildCard(animal) {
+        const card = document.createElement("article");
+        card.className = "animal-card";
+
+        // Image section
+        const imgWrap = document.createElement("div");
+        imgWrap.className = "animal-img-wrap";
+
+        const emojiSpan = document.createElement("span");
+        emojiSpan.className = "animal-emoji";
+        emojiSpan.textContent = animal.emoji;
+        imgWrap.appendChild(emojiSpan);
+
+        const img = document.createElement("img");
+        img.alt = animal.nameAr;
+        img.onload = () => {
+          emojiSpan.style.display = "none";
+          img.classList.add("loaded");
+        };
+        img.onerror = () => {
+          img.remove();
+        };
+        imgWrap.appendChild(img);
+
+        // Fetch real photo from Wikipedia
+        fetchWikiImage(animal.wikiTitle).then((src) => {
+          if (src) img.src = src;
+        });
+
+        // Body
+        const body = document.createElement("div");
+        body.className = "animal-body";
+
+        const h3 = document.createElement("h3");
+        h3.className = "animal-name";
+        h3.textContent = animal.nameAr;
+
+        const tagsDiv = document.createElement("div");
+        tagsDiv.className = "animal-tags";
+        for (const t of animal.tags) {
+          const s = document.createElement("span");
+          s.className = "tag";
+          s.textContent = t;
+          tagsDiv.appendChild(s);
+        }
+
+        const factP = document.createElement("p");
+        factP.className = "animal-fact";
+        factP.textContent = animal.fact;
+
+        const actions = document.createElement("div");
+        actions.className = "animal-actions";
+
+        const btnS = document.createElement("button");
+        btnS.className = "btn-sound";
+        btnS.textContent = "🔊 صوت الحيوان";
+        btnS.onclick = () => playAnimalSound(animal, btnS);
+
+        const btnF = document.createElement("button");
+        btnF.className = "btn-fact";
+        btnF.textContent = "📖 اقرأ لي";
+        btnF.onclick = () => {
+          stopAll();
+          speakArabic(animal.fact);
+        };
+
+        actions.append(btnS, btnF);
+        body.append(h3, tagsDiv, factP, actions);
+        card.append(imgWrap, body);
+
+        return card;
+      }
+
+      const grid = document.getElementById("atlasGrid");
+      animals.forEach((a) => grid.appendChild(buildCard(a)));
+
+      // Pre-fetch sounds in background after page loads
+      setTimeout(preFetchSounds, 500);
+    </script>
+  </body>
+</html>

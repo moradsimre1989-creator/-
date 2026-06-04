@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ماذا "تقول" هذه المخلوقات؟</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .page-header {
+        background: linear-gradient(135deg, #6a3de8, #a855f7);
+        color: #fff;
+        padding: 1.2rem 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        border-radius: 0 0 1.5rem 1.5rem;
+        margin-bottom: 1.5rem;
+      }
+      .page-header a {
+        color: #fff;
+        font-size: 1.5rem;
+        text-decoration: none;
+      }
+      .page-header h1 {
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin: 0;
+      }
+      .page-header p {
+        font-size: 0.85rem;
+        margin: 0;
+        opacity: 0.85;
+      }
+
+      .instructions-box {
+        background: #f3f0ff;
+        border-right: 5px solid #7c3aed;
+        border-radius: 1rem;
+        padding: 1rem 1.2rem;
+        margin: 0 1rem 1.5rem;
+        font-size: 0.95rem;
+        color: #4b3b8c;
+      }
+      .instructions-box ol {
+        margin: 0.5rem 0 0;
+        padding-right: 1.2rem;
+      }
+      .instructions-box li {
+        margin-bottom: 0.4rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .inst-icon {
+        font-size: 1.1rem;
+      }
+
+      .table-header-row {
+        display: grid;
+        grid-template-columns: 1fr 2fr 1.5fr 1.5fr;
+        gap: 0.5rem;
+        padding: 0.6rem 1rem;
+        background: #7c3aed;
+        color: #fff;
+        border-radius: 1rem;
+        margin: 0 1rem 0.5rem;
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-align: center;
+      }
+
+      .animal-card {
+        display: grid;
+        grid-template-columns: 1fr 2fr 1.5fr 1.5fr;
+        gap: 0.5rem;
+        align-items: center;
+        background: #fff;
+        border-radius: 1.2rem;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        padding: 0.8rem 1rem;
+        margin: 0 1rem 0.9rem;
+        transition: transform 0.2s;
+      }
+      .animal-card:hover {
+        transform: scale(1.01);
+      }
+      .animal-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.3rem;
+      }
+      .animal-img {
+        width: 70px;
+        height: 70px;
+        object-fit: cover;
+        border-radius: 1rem;
+        border: 3px solid #e9d5ff;
+      }
+      .animal-emoji {
+        font-size: 3rem;
+        line-height: 1;
+      }
+      .animal-name {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #6d28d9;
+        text-align: center;
+      }
+      .message-bubble {
+        background: #7c3aed;
+        color: #fff;
+        border-radius: 1rem;
+        padding: 0.6rem 0.8rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-align: center;
+        line-height: 1.4;
+      }
+      .receiver-pill {
+        background: #fde68a;
+        color: #78350f;
+        border-radius: 2rem;
+        padding: 0.5rem 0.7rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        min-height: 50px;
+      }
+      .response-pill {
+        background: #d1fae5;
+        color: #065f46;
+        border-radius: 2rem;
+        padding: 0.5rem 0.7rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        min-height: 50px;
+      }
+
+      .sound-btn {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        padding: 0.2rem;
+        border-radius: 50%;
+        transition: background 0.2s;
+      }
+      .sound-btn:hover { background: #ede9fe; }
+
+      /* Question 3 section */
+      .question-section {
+        background: #ecfdf5;
+        border-radius: 1.5rem;
+        padding: 1.2rem;
+        margin: 1rem 1rem 2rem;
+        border: 2px solid #a7f3d0;
+      }
+      .question-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #065f46;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.4rem;
+      }
+      .question-num {
+        background: #059669;
+        color: #fff;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        flex-shrink: 0;
+        margin-top: 0.1rem;
+      }
+      .q3-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.8rem;
+      }
+      .q3-card {
+        background: #fff;
+        border-radius: 1.2rem;
+        padding: 0.8rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: border-color 0.2s, transform 0.2s;
+      }
+      .q3-card:hover { transform: scale(1.03); }
+      .q3-card.selected-yes { border-color: #059669; background: #f0fdf4; }
+      .q3-card.selected-no  { border-color: #dc2626; background: #fef2f2; }
+      .q3-emoji { font-size: 2.5rem; }
+      .q3-label { font-size: 0.8rem; font-weight: 600; color: #374151; text-align: center; }
+      .q3-answer-area {
+        margin-top: 0.5rem;
+        display: none;
+        font-size: 0.82rem;
+        color: #6d28d9;
+        background: #f5f3ff;
+        border-radius: 0.8rem;
+        padding: 0.4rem 0.6rem;
+        text-align: center;
+      }
+      .q3-card.selected-yes .q3-answer-area { display: block; }
+
+      .q3-toggle-row {
+        display: flex;
+        gap: 0.4rem;
+        justify-content: center;
+        margin-top: 0.3rem;
+      }
+      .q3-btn {
+        font-size: 0.75rem;
+        padding: 0.3rem 0.7rem;
+        border: none;
+        border-radius: 2rem;
+        cursor: pointer;
+        font-weight: 700;
+        transition: background 0.2s;
+      }
+      .q3-btn-yes { background: #d1fae5; color: #065f46; }
+      .q3-btn-yes:hover { background: #a7f3d0; }
+      .q3-btn-no  { background: #fee2e2; color: #7f1d1d; }
+      .q3-btn-no:hover  { background: #fecaca; }
+
+      @media (max-width: 480px) {
+        .table-header-row,
+        .animal-card {
+          grid-template-columns: 1fr;
+        }
+        .table-header-row { display: none; }
+        .animal-card { gap: 0.7rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell" style="max-width:700px;margin:auto;padding-bottom:2rem;">
+
+      <div class="page-header">
+        <a href="index.html" title="عودة">&#8594;</a>
+        <div>
+          <h1>ماذا "تقول" هذه المخلوقات؟</h1>
+          <p>جميع الكائنات الحية تتواصل مع المخلوقات التي تعيش في بيئتها.</p>
+        </div>
+      </div>
+
+      <!-- Instructions -->
+      <div class="instructions-box">
+        <strong>التعليمات:</strong>
+        <ol>
+          <li><span class="inst-icon">🎬</span> شاهدوا الفيلم القصير "رسائل بين الحيوانات".</li>
+          <li><span class="inst-icon">🔊</span> الصقوا ضوزا وحُملا في الأماكن الملائمة حسب الفيلم القصير.</li>
+        </ol>
+      </div>
+
+      <!-- Table Header -->
+      <div class="table-header-row">
+        <div>الحيوان</div>
+        <div>المعلومات التي يُرسلها</div>
+        <div>متلقّي هذه المعلومات</div>
+        <div>ردّ الفعل</div>
+      </div>
+
+      <!-- Row 1: Zebra -->
+      <div class="animal-card">
+        <div class="animal-col">
+          <div class="animal-emoji">🦓</div>
+          <div class="animal-name">حمار وحشي</div>
+          <button class="sound-btn" onclick="speak('الحمار الوحشي يرسل رسالة تحذير عندما يرى فهداً')" title="استمع">🔊</button>
+        </div>
+        <div class="message-bubble">
+          ⚠️ الحذرُ!<br>فهدٌ يَقتربُ!
+        </div>
+        <div class="receiver-pill">
+          🦓🦓 قطيعُ حُمُرٍ وحشيّةٍ
+        </div>
+        <div class="response-pill">
+          🏃 حُمُرٌ وحشيّةٌ هاربةٌ
+        </div>
+      </div>
+
+      <!-- Row 2: Marmot -->
+      <div class="animal-card">
+        <div class="animal-col">
+          <div class="animal-emoji">🦫</div>
+          <div class="animal-name">وَبَر صخريّ</div>
+          <button class="sound-btn" onclick="speak('الوبر الصخري يحذر عائلته من عقاب في السماء')" title="استمع">🔊</button>
+        </div>
+        <div class="message-bubble">
+          🦅 اِحتَبِئوا!<br>هناكَ عُقابٌ في السّماءِ!
+        </div>
+        <div class="receiver-pill">
+          🦫🦫 عائلةُ وَبَر
+        </div>
+        <div class="response-pill">
+          🫣 وَبَرٌ مُختبئٌ
+        </div>
+      </div>
+
+      <!-- Row 3: Peacock -->
+      <div class="animal-card">
+        <div class="animal-col">
+          <div class="animal-emoji">🦚</div>
+          <div class="animal-name">طاووس</div>
+          <button class="sound-btn" onclick="speak('الطاووس يفرد ريشه ليقول: أنا جميل وقوي، فاختاريني')" title="استمع">🔊</button>
+        </div>
+        <div class="message-bubble">
+          ✨ أنا جميلٌ، قويٌّ،<br>وبصحّةٍ جيّدةٍ...<br>فاختاريني...
+        </div>
+        <div class="receiver-pill">
+          🦚 أنثى طاووس
+        </div>
+        <div class="response-pill">
+          💕 أنثى الطاووس<br>تقترب من الطاووس
+        </div>
+      </div>
+
+      <!-- Row 4: Honey Bee -->
+      <div class="animal-card">
+        <div class="animal-col">
+          <div class="animal-emoji">🐝</div>
+          <div class="animal-name">نحلةُ العَسَل</div>
+          <button class="sound-btn" onclick="speak('النحلة ترقص لتخبر زميلاتها: هناك حقل مليء بالرحيق في هذا الاتجاه')" title="استمع">🔊</button>
+        </div>
+        <div class="message-bubble">
+          🌺 هناكَ حقلٌ مليئةٌ<br>بالرّحيق في<br>هذا الاتّجاهِ...
+        </div>
+        <div class="receiver-pill">
+          🍯 نحلٌ في الخليّةِ
+        </div>
+        <div class="response-pill">
+          🌻 نحلٌ يطيرُ إلى الحقلِ
+        </div>
+      </div>
+
+      <!-- Question 3 -->
+      <div class="question-section">
+        <div class="question-title">
+          <span class="question-num">3</span>
+          <span>هل يوجد في الصور التالية تواصلٌ بين المخلوقات؟ ما هي، حسب رأيكم، الرسالة التي تنقلها الواجد منها إلى الآخر؟</span>
+        </div>
+        <div class="q3-grid">
+
+          <div class="q3-card" id="card-girl">
+            <div class="q3-emoji">👧🐱</div>
+            <div class="q3-label">فتاة وقطة</div>
+            <div class="q3-toggle-row">
+              <button class="q3-btn q3-btn-yes" onclick="selectCard('card-girl','yes')">✅ يوجد تواصل</button>
+              <button class="q3-btn q3-btn-no"  onclick="selectCard('card-girl','no')">❌ لا يوجد</button>
+            </div>
+            <div class="q3-answer-area">💬 الرسالة: "أنا بأمان معكِ، أحبّكِ"</div>
+          </div>
+
+          <div class="q3-card" id="card-ants">
+            <div class="q3-emoji">🪵🐜</div>
+            <div class="q3-label">نمل يحمل جذع شجرة</div>
+            <div class="q3-toggle-row">
+              <button class="q3-btn q3-btn-yes" onclick="selectCard('card-ants','yes')">✅ يوجد تواصل</button>
+              <button class="q3-btn q3-btn-no"  onclick="selectCard('card-ants','no')">❌ لا يوجد</button>
+            </div>
+            <div class="q3-answer-area">💬 الرسالة: "ساعدوني في حمل هذا الطعام!"</div>
+          </div>
+
+          <div class="q3-card" id="card-flower">
+            <div class="q3-emoji">🌸🐝</div>
+            <div class="q3-label">زهرة بنفسجية</div>
+            <div class="q3-toggle-row">
+              <button class="q3-btn q3-btn-yes" onclick="selectCard('card-flower','yes')">✅ يوجد تواصل</button>
+              <button class="q3-btn q3-btn-no"  onclick="selectCard('card-flower','no')">❌ لا يوجد</button>
+            </div>
+            <div class="q3-answer-area">💬 الرسالة: "تعالَ يا نحل، هنا رحيق لذيذ!"</div>
+          </div>
+
+          <div class="q3-card" id="card-dog">
+            <div class="q3-emoji">🐶</div>
+            <div class="q3-label">كلب جرو</div>
+            <div class="q3-toggle-row">
+              <button class="q3-btn q3-btn-yes" onclick="selectCard('card-dog','yes')">✅ يوجد تواصل</button>
+              <button class="q3-btn q3-btn-no"  onclick="selectCard('card-dog','no')">❌ لا يوجد</button>
+            </div>
+            <div class="q3-answer-area">💬 الرسالة: "العب معي! أنا أريد الاهتمام!"</div>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+
+    <script>
+      function speak(text) {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ar-SA';
+          u.rate = 0.9;
+          window.speechSynthesis.speak(u);
+        }
+      }
+
+      function selectCard(id, choice) {
+        const card = document.getElementById(id);
+        card.classList.remove('selected-yes', 'selected-no');
+        if (choice === 'yes') {
+          card.classList.add('selected-yes');
+        } else {
+          card.classList.add('selected-no');
+        }
+      }
+    </script>
+  </body>
+</html>

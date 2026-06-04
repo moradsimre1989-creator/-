@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>التواصل الصفّي - عالم الطبيعة</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <a class="back-link" href="index.html">← عودة إلى الرئيسية</a>
+        <h1>لوحة المعلمة التفاعلية</h1>
+      </header>
+
+      <section class="hero-card">
+        <div class="hero-content">
+          <p class="hero-title">تابع تقدم الصف وأرسل رسائل آمنة للطلاب.</p>
+          <p class="hero-text">يمكنك إطلاق مسابقات مباشرة، رؤية مشاريع الطلاب، وإرسال خطة الأسبوع للأهل.</p>
+        </div>
+        <div class="hero-illustration">👩‍🏫</div>
+      </section>
+
+      <section class="page-section">
+        <div class="section-card">
+          <h3>مسابقة مباشرة</h3>
+          <p>شغّل سؤالًا للصف كله، ودع الطلاب يجيبون عبر أجهزتهم.</p>
+          <button class="btn btn-primary">ابدأ مسابقة</button>
+        </div>
+      </section>
+
+      <section class="page-section">
+        <div class="section-card">
+          <h3>لوحة الطلاب</h3>
+          <table style="width:100%; border-collapse: collapse;">
+            <thead>
+              <tr>
+                <th style="text-align:right; padding: 0.75rem; border-bottom: 1px solid rgba(92,138,75,0.2);">اسم الطالب</th>
+                <th style="text-align:right; padding: 0.75rem; border-bottom: 1px solid rgba(92,138,75,0.2);">التقدم</th>
+                <th style="text-align:right; padding: 0.75rem; border-bottom: 1px solid rgba(92,138,75,0.2);">آخر مشروع</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding: 0.75rem;">سارة</td>
+                <td style="padding: 0.75rem;">⭐⭐⭐⭐☆</td>
+                <td style="padding: 0.75rem;">مأوى الأرنب</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">عمر</td>
+                <td style="padding: 0.75rem;">⭐⭐⭐☆☆</td>
+                <td style="padding: 0.75rem;">ترتيب البيئة</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="page-section">
+        <div class="section-card">
+          <h3>صندوق الرسائل</h3>
+          <p>مساحة آمنة يستطيع الطالب إرسال سؤال صوتي أو نصي للمعلّمة.</p>
+          <button class="btn btn-primary">افتح الرسائل</button>
+        </div>
+      </section>
+
+      <footer class="bottom-nav">
+        <a class="nav-item" href="index.html">🏠 الرئيسية</a>
+        <a class="nav-item" href="games.html">🧠 الألعاب</a>
+        <a class="nav-item" href="gallery.html">📤 رفع</a>
+        <a class="nav-item active" href="classroom.html">💬 الرسائل</a>
+        <a class="nav-item" href="index.html">👤 الملف</a>
+      </footer>
+    </main>
+
+    <div id="toast" class="toast" aria-live="polite" hidden></div>
+    <script src="script.js"></script>
+  </body>
+</html>

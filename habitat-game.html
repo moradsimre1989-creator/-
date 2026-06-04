@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>أين موطني؟</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* ── Layout ── */
+      .game-body { display:flex; flex-direction:column; gap:.8rem; touch-action:none; }
+
+      /* Score bar */
+      .score-bar {
+        display:flex; justify-content:space-between; align-items:center;
+        background:#fff; border-radius:14px; padding:.55rem 1rem;
+        box-shadow:0 2px 10px rgba(0,0,0,.07); border:1px solid rgba(22,163,74,.18);
+        font-weight:700; font-size:.9rem; color:#18392c;
+      }
+      .score-stars { color:#facc15; font-size:1.05rem; }
+
+      /* ── Habitat grid ── */
+      .habitat-grid {
+        display:grid; grid-template-columns:1fr 1fr;
+        gap:.7rem;
+      }
+
+      .habitat-zone {
+        border-radius:20px; padding:.7rem .6rem;
+        min-height:145px; position:relative;
+        display:flex; flex-direction:column; align-items:center; gap:.4rem;
+        transition:transform .15s, box-shadow .15s;
+        cursor:pointer; user-select:none;
+        border:3px solid rgba(255,255,255,.35);
+      }
+      .habitat-zone.hover-ok  { transform:scale(1.03); box-shadow:0 0 0 4px rgba(255,255,255,.6); }
+      .habitat-zone.flash-ok  { animation:flashGreen .5s ease; }
+      .habitat-zone.flash-err { animation:flashRed .4s ease; }
+      @keyframes flashGreen { 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.25)} }
+      @keyframes flashRed   { 0%,100%{filter:brightness(1)} 50%{filter:brightness(.75) saturate(2)} }
+
+      .sea    { background:linear-gradient(145deg,#38bdf8,#0ea5e9); }
+      .desert { background:linear-gradient(145deg,#fbbf24,#f59e0b); }
+      .jungle { background:linear-gradient(145deg,#4ade80,#16a34a); }
+      .field  { background:linear-gradient(145deg,#a3e635,#84cc16); }
+
+      .zone-title { font-size:1rem; font-weight:900; color:#fff;
+        text-shadow:0 1px 4px rgba(0,0,0,.25); }
+      .zone-bg-emoji { font-size:2.4rem; opacity:.35; position:absolute;
+        bottom:6px; left:8px; pointer-events:none; }
+      .placed-row {
+        display:flex; flex-wrap:wrap; gap:.3rem; justify-content:center;
+        width:100%;
+      }
+      .placed-chip {
+        background:rgba(255,255,255,.85); border-radius:10px;
+        padding:.15rem .4rem; font-size:1.3rem;
+        animation:chipIn .4s cubic-bezier(.34,1.56,.64,1);
+        box-shadow:0 2px 6px rgba(0,0,0,.12);
+      }
+      @keyframes chipIn { from{transform:scale(0) rotate(-20deg)} to{transform:scale(1) rotate(0)} }
+
+      /* ── Bottom tray ── */
+      .tray-wrap {
+        background:#fff; border-radius:18px;
+        padding:.65rem .5rem; box-shadow:0 4px 16px rgba(0,0,0,.1);
+        border:1px solid rgba(22,163,74,.18);
+      }
+      .tray-label { font-size:.8rem; font-weight:700; color:#55684c;
+        text-align:center; margin-bottom:.45rem; }
+      .tray-scroll {
+        display:flex; gap:.6rem; overflow-x:auto; padding-bottom:.3rem;
+        scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;
+      }
+      .tray-scroll::-webkit-scrollbar { height:4px; }
+      .tray-scroll::-webkit-scrollbar-thumb { background:#86efac; border-radius:4px; }
+
+      .animal-chip {
+        flex-shrink:0; scroll-snap-align:start;
+        background:#f0fff4; border:2.5px solid rgba(22,163,74,.25);
+        border-radius:16px; padding:.5rem .55rem;
+        display:flex; flex-direction:column; align-items:center; gap:.2rem;
+        cursor:grab; user-select:none; touch-action:none;
+        transition:transform .15s, box-shadow .15s, opacity .2s;
+        min-width:62px;
+      }
+      .animal-chip:hover { transform:translateY(-3px); box-shadow:0 6px 16px rgba(0,0,0,.12); }
+      .animal-chip.selected { border-color:#22c55e; background:#dcfce7;
+        transform:translateY(-5px) scale(1.08);
+        box-shadow:0 8px 20px rgba(34,197,94,.3); }
+      .animal-chip.dragging-src { opacity:.35; }
+      .animal-chip.used { display:none; }
+      .chip-emoji { font-size:2rem; pointer-events:none; }
+      .chip-name  { font-size:.7rem; font-weight:700; color:#18392c; pointer-events:none; text-align:center; }
+
+      /* ── Floating ghost while dragging ── */
+      #dragGhost {
+        position:fixed; pointer-events:none; z-index:1000;
+        background:#fff; border:3px solid #22c55e; border-radius:16px;
+        padding:.5rem .6rem; display:none;
+        flex-direction:column; align-items:center; gap:.2rem;
+        box-shadow:0 10px 32px rgba(0,0,0,.25);
+        transform:translate(-50%,-50%) scale(1.1);
+        transition:transform .05s;
+      }
+      #dragGhost .chip-emoji { font-size:2.2rem; }
+      #dragGhost .chip-name  { font-size:.72rem; font-weight:700; color:#18392c; }
+
+      /* ── Feedback ── */
+      .fb-line { text-align:center; font-size:1rem; font-weight:800;
+        min-height:1.6rem; transition:opacity .3s; }
+      .fb-line.ok  { color:#16a34a; }
+      .fb-line.err { color:#ef4444; }
+
+      /* ── Victory ── */
+      .victory-overlay {
+        display:none; position:fixed; inset:0;
+        background:rgba(0,0,0,.55); z-index:900;
+        align-items:center; justify-content:center;
+      }
+      .victory-overlay.show { display:flex; }
+      .victory-box {
+        background:#fff; border-radius:28px; padding:2rem 2.2rem;
+        text-align:center; max-width:340px; width:90%;
+        box-shadow:0 20px 60px rgba(0,0,0,.3);
+        animation:popIn .5s cubic-bezier(.34,1.56,.64,1);
+      }
+      @keyframes popIn { from{transform:scale(0)} to{transform:scale(1)} }
+      .v-emoji { font-size:5rem; }
+      .v-title { font-size:1.5rem; font-weight:900; color:#18392c; margin:.5rem 0 .3rem; }
+      .v-sub   { color:#55684c; font-size:.95rem; margin:0 0 1rem; }
+      .v-score { font-size:2rem; font-weight:900; color:#16a34a; }
+      .balloon { position:fixed; pointer-events:none; z-index:901;
+        font-size:2.5rem; animation:balloonUp 3s ease-out forwards; }
+      @keyframes balloonUp {
+        0%   { bottom:-60px; opacity:1; }
+        100% { bottom:110%; opacity:0; transform:translateX(var(--dx)); }
+      }
+
+      #confettiCanvas { position:fixed; inset:0; width:100%; height:100%;
+        pointer-events:none; z-index:902; }
+
+      .btn-go { background:linear-gradient(135deg,#22c55e,#15803d); color:#fff; border:none;
+        padding:.8rem 2rem; border-radius:16px; font-size:1rem; font-weight:800;
+        font-family:inherit; cursor:pointer; margin-top:.5rem; }
+      .btn-go:hover { opacity:.88; }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <a class="back-link" href="games.html">← الألعاب</a>
+        <h1>🌍 أين موطني؟</h1>
+      </header>
+
+      <section class="hero-card" style="margin-bottom:.8rem">
+        <div class="hero-content">
+          <p class="hero-title">ضع كل كائن في موطنه الطبيعي!</p>
+          <p class="hero-text">اسحب الحيوان من القائمة وأفلته في البيئة المناسبة.</p>
+        </div>
+        <div class="hero-illustration">🌿</div>
+      </section>
+
+      <div class="game-body">
+        <!-- Score -->
+        <div class="score-bar">
+          <span id="progTxt">بقي <strong id="remaining">٠</strong></span>
+          <span class="score-stars" id="scoreTxt">⭐ ٠</span>
+          <span id="totalTxt">المجموع: <strong id="totalNum">٠</strong></span>
+        </div>
+
+        <!-- Habitats -->
+        <div class="habitat-grid" id="habitatGrid"></div>
+
+        <!-- Feedback -->
+        <p class="fb-line" id="fbLine"></p>
+
+        <!-- Tray -->
+        <div class="tray-wrap">
+          <div class="tray-label">👇 اسحب الكائن إلى بيئته</div>
+          <div class="tray-scroll" id="trayScroll"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Drag ghost -->
+    <div id="dragGhost">
+      <span class="chip-emoji" id="ghostEmoji"></span>
+      <span class="chip-name"  id="ghostName"></span>
+    </div>
+
+    <!-- Victory overlay -->
+    <div class="victory-overlay" id="victoryOverlay">
+      <div class="victory-box">
+        <div class="v-emoji">🏆</div>
+        <p class="v-title">أحسنت! أتقنت الفرز!</p>
+        <p class="v-sub">وضعت كل كائن في موطنه الصحيح.</p>
+        <div class="v-score" id="victoryScore"></div>
+        <button class="btn-go" onclick="restartGame()">🔄 العب مجدداً</button>
+        <br>
+        <a href="games.html" class="btn-go" style="margin-top:.5rem;display:inline-block;text-decoration:none">🏠 الألعاب</a>
+      </div>
+    </div>
+
+    <canvas id="confettiCanvas"></canvas>
+    <div id="toast" class="toast" aria-live="polite" hidden></div>
+    <script src="script.js"></script>
+    <script>
+    // ══════════════════════════════════
+    // DATA
+    // ══════════════════════════════════
+    const habitats = [
+      { id:"sea",    name:"🌊 البحر",    cls:"sea",    bg:"🌊",
+        desc:"البيئة البحرية" },
+      { id:"desert", name:"🏜️ الصحراء", cls:"desert", bg:"🌵",
+        desc:"البيئة الصحراوية" },
+      { id:"jungle", name:"🌿 الغابة",  cls:"jungle", bg:"🌴",
+        desc:"بيئة الغابة" },
+      { id:"field",  name:"🌾 الحقل",   cls:"field",  bg:"🌻",
+        desc:"بيئة الحقل والمرج" },
+    ];
+
+    const allAnimals = [
+      // البحر
+      { name:"السمكة",         emoji:"🐟", habitat:"sea" },
+      { name:"الدولفين",       emoji:"🐬", habitat:"sea" },
+      { name:"قنديل البحر",    emoji:"🪼", habitat:"sea" },
+      { name:"سلحفاة البحر",   emoji:"🐢", habitat:"sea" },
+      { name:"القرش",          emoji:"🦈", habitat:"sea" },
+      { name:"نجمة البحر",     emoji:"⭐", habitat:"sea" },
+      { name:"الأخطبوط",       emoji:"🐙", habitat:"sea" },
+      { name:"السرطان",        emoji:"🦀", habitat:"sea" },
+      // الصحراء
+      { name:"الجمل",          emoji:"🐪", habitat:"desert" },
+      { name:"الصبار",         emoji:"🌵", habitat:"desert" },
+      { name:"العقرب",         emoji:"🦂", habitat:"desert" },
+      { name:"الثعبان",        emoji:"🐍", habitat:"desert" },
+      { name:"الثعلب الصحراوي",emoji:"🦊", habitat:"desert" },
+      { name:"الوعل",          emoji:"🐐", habitat:"desert" },
+      { name:"الجرذ الصحراوي", emoji:"🐀", habitat:"desert" },
+      { name:"النسر الصحراوي", emoji:"🦅", habitat:"desert" },
+      // الغابة
+      { name:"القرد",          emoji:"🐵", habitat:"jungle" },
+      { name:"الببغاء",        emoji:"🦜", habitat:"jungle" },
+      { name:"النمر",          emoji:"🐯", habitat:"jungle" },
+      { name:"الفيل",          emoji:"🐘", habitat:"jungle" },
+      { name:"الدب",           emoji:"🐻", habitat:"jungle" },
+      { name:"الأفعى الكبيرة", emoji:"🐍", habitat:"jungle" },
+      { name:"الغوريلا",       emoji:"🦍", habitat:"jungle" },
+      { name:"الطاووس",        emoji:"🦚", habitat:"jungle" },
+      // الحقل
+      { name:"البقرة",         emoji:"🐄", habitat:"field" },
+      { name:"الحصان",         emoji:"🐴", habitat:"field" },
+      { name:"الدجاجة",        emoji:"🐔", habitat:"field" },
+      { name:"الأرنب",         emoji:"🐰", habitat:"field" },
+      { name:"عباد الشمس",     emoji:"🌻", habitat:"field" },
+      { name:"الخروف",         emoji:"🐑", habitat:"field" },
+      { name:"البطة",          emoji:"🦆", habitat:"field" },
+      { name:"الحشرة",         emoji:"🐛", habitat:"field" },
+    ];
+
+    // ══════════════════════════════════
+    // STATE
+    // ══════════════════════════════════
+    let animals     = [];
+    let score       = 0;
+    let placedCount = 0;
+    let selected    = null;  // index of selected chip
+    let dragging    = null;  // index being dragged
+
+    // ══════════════════════════════════
+    // CONFETTI + BALLOONS
+    // ══════════════════════════════════
+    const cvs = document.getElementById("confettiCanvas");
+    const cx  = cvs.getContext("2d");
+    const COLORS = ["#22c55e","#facc15","#f97316","#ec4899","#818cf8","#38bdf8","#ff0000","#00ffcc"];
+    let parts = [];
+    function resizeC(){ cvs.width=innerWidth; cvs.height=innerHeight; }
+    resizeC(); addEventListener("resize",resizeC);
+    function launchConfetti(n=150){
+      resizeC(); parts=[];
+      for(let i=0;i<n;i++) parts.push({
+        x:Math.random()*cvs.width, y:Math.random()*cvs.height*.3-20,
+        r:Math.random()*8+3, color:COLORS[~~(Math.random()*COLORS.length)],
+        tilt:Math.random()*12-6, ts:.08+Math.random()*.12,
+        spd:Math.random()*4+2, op:1, sh:Math.random()>.5?"c":"r"
+      });
+      (function loop(){
+        cx.clearRect(0,0,cvs.width,cvs.height); let alive=false;
+        parts.forEach(p=>{
+          p.y+=p.spd; p.tilt+=p.ts; p.op=Math.max(0,p.op-.008);
+          if(p.y<cvs.height&&p.op>0) alive=true;
+          cx.save(); cx.globalAlpha=p.op; cx.fillStyle=p.color;
+          cx.translate(p.x+p.r,p.y+p.r); cx.rotate(p.tilt);
+          if(p.sh==="c"){ cx.beginPath(); cx.arc(0,0,p.r,0,Math.PI*2); cx.fill(); }
+          else cx.fillRect(-p.r,-p.r/2,p.r*2,p.r);
+          cx.restore();
+        });
+        if(alive) requestAnimationFrame(loop);
+        else cx.clearRect(0,0,cvs.width,cvs.height);
+      })();
+    }
+
+    function launchBalloons(){
+      const emojis=["🎈","🎉","🎊","🎈","🎈"];
+      emojis.forEach((e,i)=>{
+        const b=document.createElement("span");
+        b.className="balloon";
+        b.textContent=e;
+        b.style.left=(15+i*18)+"%";
+        b.style.setProperty("--dx",(Math.random()*60-30)+"px");
+        b.style.animationDelay=(i*.2)+"s";
+        document.body.appendChild(b);
+        setTimeout(()=>b.remove(),3200);
+      });
+    }
+
+    // ══════════════════════════════════
+    // ARABIC NUMBERS
+    // ══════════════════════════════════
+    const AR=["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
+    function toAr(n){ return String(n).split("").map(c=>AR[+c]||c).join(""); }
+    function shuffle(a){ return [...a].sort(()=>Math.random()-.5); }
+
+    // ══════════════════════════════════
+    // BUILD UI
+    // ══════════════════════════════════
+    function buildHabitats(){
+      const grid=document.getElementById("habitatGrid");
+      grid.innerHTML="";
+      habitats.forEach(h=>{
+        const zone=document.createElement("div");
+        zone.className=`habitat-zone ${h.cls}`;
+        zone.id="zone-"+h.id;
+        zone.dataset.habitat=h.id;
+        zone.innerHTML=`
+          <div class="zone-title">${h.name}</div>
+          <div class="placed-row" id="placed-${h.id}"></div>
+          <div class="zone-bg-emoji">${h.bg}</div>`;
+        // Click to drop selected
+        zone.addEventListener("click", ()=>clickZone(h.id));
+        grid.appendChild(zone);
+      });
+    }
+
+    function buildTray(){
+      const tray=document.getElementById("trayScroll");
+      tray.innerHTML="";
+      animals.forEach((a,i)=>{
+        const chip=document.createElement("div");
+        chip.className="animal-chip";
+        chip.id="chip-"+i;
+        chip.dataset.idx=i;
+        chip.innerHTML=`<span class="chip-emoji">${a.emoji}</span><span class="chip-name">${a.name}</span>`;
+
+        // Click to select
+        chip.addEventListener("click",()=>clickChip(i));
+
+        // Pointer drag
+        chip.addEventListener("pointerdown", e=>{
+          if(chip.classList.contains("used")) return;
+          e.preventDefault();
+          startDrag(e, i, chip);
+        });
+
+        tray.appendChild(chip);
+      });
+    }
+
+    function updateScore(){
+      const remaining=animals.length-placedCount;
+      document.getElementById("remaining").textContent=toAr(remaining);
+      document.getElementById("scoreTxt").textContent=`⭐ ${toAr(score)}`;
+      document.getElementById("totalNum").textContent=toAr(animals.length);
+    }
+
+    // ══════════════════════════════════
+    // CLICK INTERACTION (mobile-friendly)
+    // ══════════════════════════════════
+    function clickChip(idx){
+      if(animals[idx].placed) return;
+      // Deselect previous
+      if(selected!==null){
+        document.getElementById("chip-"+selected)?.classList.remove("selected");
+      }
+      if(selected===idx){ selected=null; return; }
+      selected=idx;
+      document.getElementById("chip-"+idx).classList.add("selected");
+      setFb("👆 الآن اضغط على البيئة المناسبة!","");
+      speakArabic(animals[idx].name);
+    }
+
+    function clickZone(habitatId){
+      if(selected===null) return;
+      drop(selected, habitatId, false);
+      selected=null;
+    }
+
+    // ══════════════════════════════════
+    // DRAG INTERACTION (desktop/touch)
+    // ══════════════════════════════════
+    const ghost=document.getElementById("dragGhost");
+    let dragIdx=null;
+
+    function startDrag(e, idx, chip){
+      dragIdx=idx;
+      chip.classList.add("dragging-src");
+      ghost.style.display="flex";
+      document.getElementById("ghostEmoji").textContent=animals[idx].emoji;
+      document.getElementById("ghostName").textContent=animals[idx].name;
+      chip.setPointerCapture(e.pointerId);
+
+      chip.addEventListener("pointermove", onDragMove);
+      chip.addEventListener("pointerup",   onDragEnd);
+      chip.addEventListener("pointercancel", cancelDrag);
+      moveGhost(e.clientX, e.clientY);
+    }
+
+    function onDragMove(e){
+      moveGhost(e.clientX, e.clientY);
+      // Highlight zones under ghost
+      ghost.style.display="none";
+      const el=document.elementFromPoint(e.clientX,e.clientY);
+      ghost.style.display="flex";
+      document.querySelectorAll(".habitat-zone").forEach(z=>z.classList.remove("hover-ok"));
+      el?.closest(".habitat-zone")?.classList.add("hover-ok");
+    }
+
+    function onDragEnd(e){
+      ghost.style.display="none";
+      document.querySelectorAll(".habitat-zone").forEach(z=>z.classList.remove("hover-ok"));
+      const chip=document.getElementById("chip-"+dragIdx);
+      chip.classList.remove("dragging-src");
+      chip.removeEventListener("pointermove",onDragMove);
+      chip.removeEventListener("pointerup",onDragEnd);
+      chip.removeEventListener("pointercancel",cancelDrag);
+
+      ghost.style.display="none";
+      const el=document.elementFromPoint(e.clientX, e.clientY);
+      ghost.style.display="flex"; ghost.style.display="none";
+      const zone=el?.closest(".habitat-zone");
+      if(zone){ drop(dragIdx, zone.dataset.habitat, true); }
+      dragIdx=null;
+    }
+
+    function cancelDrag(){
+      ghost.style.display="none";
+      if(dragIdx!==null){
+        document.getElementById("chip-"+dragIdx)?.classList.remove("dragging-src");
+        dragIdx=null;
+      }
+    }
+
+    function moveGhost(x,y){
+      ghost.style.left=x+"px";
+      ghost.style.top =y+"px";
+    }
+
+    // ══════════════════════════════════
+    // DROP LOGIC
+    // ══════════════════════════════════
+    function drop(idx, habitatId, wasDrag){
+      const a=animals[idx];
+      if(a.placed) return;
+      const chip=document.getElementById("chip-"+idx);
+      chip?.classList.remove("selected","dragging-src");
+
+      if(a.habitat===habitatId){
+        // ✅ Correct
+        a.placed=true;
+        chip.classList.add("used");
+        placedCount++;
+        score+=10;
+        updateScore();
+
+        // Add to zone
+        const placed=document.getElementById("placed-"+habitatId);
+        const chip2=document.createElement("span");
+        chip2.className="placed-chip";
+        chip2.textContent=a.emoji;
+        chip2.title=a.name;
+        placed.appendChild(chip2);
+
+        // Flash zone
+        document.getElementById("zone-"+habitatId).classList.add("flash-ok");
+        setTimeout(()=>document.getElementById("zone-"+habitatId).classList.remove("flash-ok"),600);
+
+        setFb(`✅ أحسنت! ${a.name} يعيش في ${habitats.find(h=>h.id===habitatId).desc}.`,"ok");
+        speakArabic(`أحسنت! ${a.name}`);
+
+        if(placedCount===animals.length) setTimeout(showVictory, 700);
+
+      } else {
+        // ❌ Wrong
+        document.getElementById("zone-"+habitatId).classList.add("flash-err");
+        setTimeout(()=>document.getElementById("zone-"+habitatId).classList.remove("flash-err"),500);
+
+        // Shake chip
+        chip.style.animation="none";
+        chip.offsetHeight; // reflow
+        chip.style.animation="cardShake .4s ease";
+        setTimeout(()=>chip.style.animation="",500);
+
+        setFb(`حاول مرة أخرى يا بطل! 💪`,"err");
+        speakArabic("حاول مرة أخرى يا بطل!");
+      }
+    }
+
+    function setFb(txt, cls){
+      const el=document.getElementById("fbLine");
+      el.textContent=txt;
+      el.className="fb-line"+(cls?" "+cls:"");
+      if(cls==="err") setTimeout(()=>{ if(el.textContent===txt){ el.textContent=""; el.className="fb-line"; } },2000);
+    }
+
+    // ══════════════════════════════════
+    // VICTORY
+    // ══════════════════════════════════
+    function showVictory(){
+      document.getElementById("victoryScore").textContent=`🌟 نقاطك: ${toAr(score)} من ${toAr(animals.length*10)}`;
+      document.getElementById("victoryOverlay").classList.add("show");
+      launchConfetti(180);
+      launchBalloons();
+      speakArabic("مبروك! أتقنت فرز جميع الكائنات في موطنها الصحيح! أنت عالم طبيعة حقيقي!");
+    }
+
+    // ══════════════════════════════════
+    // INIT / RESTART
+    // ══════════════════════════════════
+    function startGame(){
+      animals=shuffle(allAnimals).map(a=>({...a, placed:false}));
+      score=0; placedCount=0; selected=null; dragIdx=null;
+      document.getElementById("victoryOverlay").classList.remove("show");
+      buildHabitats();
+      buildTray();
+      updateScore();
+      setFb("","");
+    }
+
+    function restartGame(){ startGame(); }
+
+    // Shake keyframe injected
+    const style=document.createElement("style");
+    style.textContent=`@keyframes cardShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}`;
+    document.head.appendChild(style);
+
+    startGame();
+    </script>
+  </body>
+</html>

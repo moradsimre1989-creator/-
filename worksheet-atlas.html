@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ورقة عمل – أطلس الحيوانات</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* ── mode toggle ── */
+      .mode-bar {
+        display: flex; gap: .6rem; margin-bottom: 1rem;
+        background: #fff; border-radius: 14px;
+        padding: .5rem .8rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,.07);
+        border: 1px solid rgba(22,163,74,.18);
+        align-items: center; flex-wrap: wrap;
+      }
+      .mode-btn {
+        border: none; border-radius: 99px; padding: .45rem 1.1rem;
+        font-size: .9rem; font-weight: 800; font-family: inherit;
+        cursor: pointer; transition: all .2s;
+      }
+      .mode-btn.student  { background: #dbeafe; color: #1d4ed8; }
+      .mode-btn.teacher  { background: #fef9c3; color: #854d0e; }
+      .mode-btn.active   { box-shadow: 0 4px 14px rgba(0,0,0,.15); transform: scale(1.05); }
+      .mode-btn.student.active { background: #1d4ed8; color: #fff; }
+      .mode-btn.teacher.active { background: #b45309; color: #fff; }
+      .mode-label { font-size: .82rem; font-weight: 700; color: #55684c; margin-inline-start: auto; }
+
+      /* ── print btn ── */
+      .print-btn {
+        background: linear-gradient(135deg,#22c55e,#15803d); color: #fff;
+        border: none; border-radius: 99px; padding: .45rem 1.2rem;
+        font-size: .9rem; font-weight: 800; font-family: inherit; cursor: pointer;
+      }
+
+      /* ── worksheet card ── */
+      .ws-card {
+        background: #fff; border-radius: 22px;
+        padding: 1.3rem 1.4rem; margin-bottom: 1.1rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,.08);
+        border: 1.5px solid rgba(22,163,74,.18);
+      }
+      .ws-card h2 {
+        font-size: 1.1rem; font-weight: 900; color: #14532d;
+        margin: 0 0 1rem; display: flex; align-items: center; gap: .5rem;
+        border-bottom: 2px solid #d1fae5; padding-bottom: .6rem;
+      }
+      .ws-num {
+        background: linear-gradient(135deg,#22c55e,#15803d);
+        color: #fff; border-radius: 50%; width: 28px; height: 28px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: .85rem; flex-shrink: 0;
+      }
+
+      /* student info */
+      .info-row {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr));
+        gap: .7rem; margin-bottom: 1rem;
+      }
+      .info-field label {
+        font-size: .78rem; font-weight: 700; color: #55684c; display: block; margin-bottom: .2rem;
+      }
+      .info-field input {
+        width: 100%; border: none; border-bottom: 2px solid #86efac;
+        background: transparent; font-size: .95rem; font-family: inherit;
+        color: #18392c; padding: .3rem .1rem; outline: none;
+        transition: border-color .2s;
+      }
+      .info-field input:focus { border-color: #16a34a; }
+
+      /* ── activity 1: animal table ── */
+      .animal-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+      .animal-table th {
+        background: linear-gradient(135deg,#f0fff4,#dcfce7);
+        color: #14532d; font-weight: 800; padding: .55rem .7rem;
+        text-align: right; border: 1.5px solid #86efac;
+      }
+      .animal-table td {
+        border: 1.5px solid #d1fae5; padding: .4rem .5rem;
+        vertical-align: middle;
+      }
+      .animal-table tr:nth-child(even) td { background: #f8fffe; }
+      .animal-emoji { font-size: 1.6rem; }
+      .fill-input {
+        width: 100%; border: none; border-bottom: 1.5px dashed #86efac;
+        background: transparent; font-size: .88rem; font-family: inherit;
+        color: #18392c; padding: .15rem .1rem; outline: none;
+        transition: border-color .2s;
+      }
+      .fill-input:focus { border-color: #16a34a; border-style: solid; }
+      /* teacher answer shown only in teacher mode */
+      .t-answer {
+        display: none; font-size: .82rem; color: #16a34a;
+        font-weight: 700; margin-top: .15rem;
+      }
+      body.teacher-mode .t-answer { display: block; }
+      body.teacher-mode .fill-input { background: #f0fff4; border-color: #22c55e; border-style: solid; }
+
+      /* ── activity 2: classify ── */
+      .classify-grid {
+        display: grid; grid-template-columns: repeat(3,1fr); gap: .8rem;
+      }
+      .classify-zone {
+        border: 2px dashed rgba(22,163,74,.3); border-radius: 14px;
+        padding: .7rem; min-height: 110px;
+        display: flex; flex-direction: column; gap: .4rem;
+      }
+      .classify-zone h4 {
+        margin: 0 0 .4rem; font-size: .82rem; font-weight: 800;
+        color: #18392c; text-align: center;
+        background: #f0fff4; border-radius: 8px; padding: .25rem;
+      }
+      .classify-zone.carnivore h4 { background: #fee2e2; color: #991b1b; }
+      .classify-zone.herbivore h4 { background: #dcfce7; color: #14532d; }
+      .classify-zone.other     h4 { background: #fef9c3; color: #713f12; }
+      .drag-animal-chip {
+        background: #fff; border: 1.5px solid rgba(22,163,74,.25);
+        border-radius: 10px; padding: .25rem .5rem;
+        font-size: .85rem; cursor: grab; user-select: none;
+        display: flex; align-items: center; gap: .3rem;
+        transition: all .2s;
+      }
+      .drag-animal-chip:hover { background: #f0fff4; border-color: #22c55e; transform: scale(1.04); }
+      .drag-animal-chip.placed { opacity: .4; pointer-events: none; }
+      .classify-drop {
+        min-height: 60px; border: 2px dashed transparent;
+        border-radius: 10px; padding: .3rem; transition: all .2s;
+        display: flex; flex-direction: column; gap: .3rem;
+      }
+      .classify-drop.over { border-color: #22c55e; background: #f0fff4; }
+
+      /* ── activity 3: yes/no ── */
+      .yn-list { display: flex; flex-direction: column; gap: .65rem; }
+      .yn-row {
+        display: flex; align-items: center; gap: .8rem;
+        background: #f8fffe; border-radius: 12px; padding: .65rem .9rem;
+        border: 1px solid rgba(22,163,74,.15);
+      }
+      .yn-q { flex: 1; font-size: .92rem; color: #18392c; }
+      .yn-btns { display: flex; gap: .4rem; flex-shrink: 0; }
+      .yn-btn {
+        border: 2px solid; border-radius: 99px; padding: .3rem .85rem;
+        font-size: .82rem; font-weight: 800; font-family: inherit;
+        cursor: pointer; transition: all .2s;
+      }
+      .yn-btn.yes { border-color: #22c55e; color: #16a34a; background: #fff; }
+      .yn-btn.no  { border-color: #ef4444; color: #ef4444; background: #fff; }
+      .yn-btn.yes.selected { background: #22c55e; color: #fff; }
+      .yn-btn.no.selected  { background: #ef4444; color: #fff; }
+      .yn-correct { font-size: .78rem; color: #16a34a; font-weight: 700; display: none; }
+      body.teacher-mode .yn-correct { display: inline; }
+
+      /* ── activity 4: match ── */
+      .match-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+      .match-col h4 { font-size: .85rem; font-weight: 800; color: #14532d;
+        margin: 0 0 .6rem; text-align: center; }
+      .match-item {
+        background: #f8fffe; border: 1.5px solid rgba(22,163,74,.2);
+        border-radius: 12px; padding: .55rem .8rem; margin-bottom: .4rem;
+        font-size: .88rem; color: #18392c; cursor: pointer; transition: all .2s;
+        user-select: none;
+      }
+      .match-item:hover { background: #f0fff4; border-color: #22c55e; }
+      .match-item.selected { background: #dbeafe; border-color: #3b82f6; }
+      .match-item.matched  { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+      .match-item.wrong    { background: #fee2e2; border-color: #ef4444; }
+      .match-num { font-weight: 900; color: #16a34a; margin-inline-end: .4rem; }
+
+      /* ── activity 5: draw box ── */
+      .draw-section { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+      .draw-box {
+        border: 2px dashed #86efac; border-radius: 16px;
+        min-height: 160px; display: flex; align-items: center;
+        justify-content: center; flex-direction: column; gap: .4rem;
+        color: #86efac; font-size: .85rem; font-weight: 700;
+        background: #f8fffe; position: relative; overflow: hidden;
+      }
+      .draw-canvas { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+      .draw-placeholder { pointer-events: none; text-align: center; }
+      .draw-toolbar {
+        display: flex; gap: .4rem; margin-top: .5rem; flex-wrap: wrap; justify-content: center;
+      }
+      .draw-clr {
+        width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff;
+        cursor: pointer; transition: transform .15s;
+        box-shadow: 0 1px 4px rgba(0,0,0,.15);
+      }
+      .draw-clr:hover { transform: scale(1.2); }
+      .draw-clr.active { border-color: #14532d; transform: scale(1.15); }
+      .draw-eraser {
+        background: #fff; border: 2px solid #86efac; border-radius: 8px;
+        padding: .15rem .5rem; font-size: .75rem; font-weight: 700;
+        color: #55684c; cursor: pointer;
+      }
+      .draw-eraser:hover { background: #f0fff4; }
+      .describe-box {
+        display: flex; flex-direction: column; gap: .5rem;
+      }
+      .describe-box label { font-size: .8rem; font-weight: 700; color: #55684c; }
+      .describe-box textarea {
+        flex: 1; border: 1.5px solid #86efac; border-radius: 12px;
+        padding: .6rem; font-family: inherit; font-size: .88rem;
+        color: #18392c; resize: none; outline: none; min-height: 120px;
+        background: #f8fffe; line-height: 1.7;
+      }
+      .describe-box textarea:focus { border-color: #16a34a; background: #fff; }
+
+      /* ── score bar (teacher) ── */
+      .score-bar-ws {
+        display: none; background: linear-gradient(135deg,#f0fff4,#dcfce7);
+        border: 2px solid #86efac; border-radius: 16px;
+        padding: .8rem 1.1rem; margin-bottom: 1rem;
+        align-items: center; gap: 1rem; flex-wrap: wrap;
+      }
+      body.teacher-mode .score-bar-ws { display: flex; }
+      .score-bar-ws span { font-size: .9rem; font-weight: 700; color: #14532d; }
+      .score-val { font-size: 1.4rem; font-weight: 900; color: #16a34a; }
+
+      /* ── print styles ── */
+      @media print {
+        .mode-bar, .print-btn, .back-link, header.page-header,
+        .draw-toolbar, .btn-primary { display: none !important; }
+        .ws-card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+        body { background: #fff !important; }
+        .fill-input, .describe-box textarea { border-style: solid; }
+      }
+
+      @media (max-width: 520px) {
+        .classify-grid { grid-template-columns: 1fr; }
+        .match-wrap { grid-template-columns: 1fr; }
+        .draw-section { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <a class="back-link" href="atlas.html">← أطلس الحيوانات</a>
+        <h1>📋 ورقة عمل</h1>
+      </header>
+
+      <!-- Mode bar -->
+      <div class="mode-bar">
+        <button class="mode-btn student active" id="btnStudent" onclick="setMode('student')">👨‍🎓 وضع الطالب</button>
+        <button class="mode-btn teacher"        id="btnTeacher" onclick="setMode('teacher')">👩‍🏫 وضع المعلمة</button>
+        <span class="mode-label" id="modeLabel">وضع الطالب</span>
+        <button class="print-btn" onclick="window.print()">🖨️ طباعة</button>
+      </div>
+
+      <!-- Teacher score bar -->
+      <div class="score-bar-ws">
+        <span>النتيجة الكلية:</span>
+        <span class="score-val" id="totalScore">—</span>
+        <span>|</span>
+        <span>اكتملت النشاطات:</span>
+        <span class="score-val" id="doneCount">٠</span>
+        <span>من <strong>٥</strong></span>
+      </div>
+
+      <!-- Student info -->
+      <div class="ws-card">
+        <h2><span class="ws-num">✏️</span> بيانات الطالب</h2>
+        <div class="info-row">
+          <div class="info-field"><label>اسم الطالب</label><input type="text" placeholder="اكتب اسمك هنا" /></div>
+          <div class="info-field"><label>الصف</label><input type="text" placeholder="الصف الأول / الثاني" /></div>
+          <div class="info-field"><label>التاريخ</label><input type="text" placeholder="التاريخ" /></div>
+          <div class="info-field"><label>اسم المعلمة</label><input type="text" value="إيفيت صليح" readonly /></div>
+        </div>
+      </div>
+
+      <!-- Activity 1: Animal Table -->
+      <div class="ws-card">
+        <h2><span class="ws-num">١</span> أكمل جدول المعلومات</h2>
+        <p style="font-size:.88rem;color:#55684c;margin:0 0 .9rem">اقرأ المعلومات في أطلس الحيوانات ثم أكمل الجدول.</p>
+        <div style="overflow-x:auto">
+          <table class="animal-table">
+            <thead>
+              <tr>
+                <th>الحيوان</th>
+                <th>موطنه</th>
+                <th>غذاؤه</th>
+                <th>عمره</th>
+                <th>معلومة مميزة</th>
+              </tr>
+            </thead>
+            <tbody id="animalTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Activity 2: Classify -->
+      <div class="ws-card">
+        <h2><span class="ws-num">٢</span> صنّف الحيوانات</h2>
+        <p style="font-size:.88rem;color:#55684c;margin:0 0 .9rem">اسحب كل حيوان إلى المجموعة الصحيحة.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.9rem" id="chipsTray"></div>
+        <div class="classify-grid">
+          <div class="classify-zone carnivore">
+            <h4>🥩 آكل لحوم</h4>
+            <div class="classify-drop" id="drop-carnivore" data-group="carnivore"></div>
+          </div>
+          <div class="classify-zone herbivore">
+            <h4>🌿 آكل نباتات</h4>
+            <div class="classify-drop" id="drop-herbivore" data-group="herbivore"></div>
+          </div>
+          <div class="classify-zone other">
+            <h4>🐟 آكل أسماك</h4>
+            <div class="classify-drop" id="drop-fish" data-group="fish"></div>
+          </div>
+        </div>
+        <div class="t-answer" style="margin-top:.6rem">
+          ✅ آكل لحوم: الأسد، النسر، الذئب | آكل نباتات: الفيل، الزرافة | آكل أسماك: الدلفين | حشرات: الحرباء، الضفدع
+        </div>
+      </div>
+
+      <!-- Activity 3: Yes/No -->
+      <div class="ws-card">
+        <h2><span class="ws-num">٣</span> صح أم خطأ؟</h2>
+        <div class="yn-list" id="ynList"></div>
+      </div>
+
+      <!-- Activity 4: Match -->
+      <div class="ws-card">
+        <h2><span class="ws-num">٤</span> وصّل الحيوان بوصفه</h2>
+        <p style="font-size:.88rem;color:#55684c;margin:0 0 .9rem">اضغط على حيوان ثم اضغط على الوصف المناسب.</p>
+        <div class="match-wrap">
+          <div class="match-col">
+            <h4>🐾 الحيوان</h4>
+            <div id="matchAnimals"></div>
+          </div>
+          <div class="match-col">
+            <h4>📝 الوصف</h4>
+            <div id="matchDescs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity 5: Draw & Describe -->
+      <div class="ws-card">
+        <h2><span class="ws-num">٥</span> ارسم وصف</h2>
+        <p style="font-size:.88rem;color:#55684c;margin:0 0 .9rem">اختر حيوانك المفضّل من الأطلس، ارسمه وصف ٣ معلومات عنه.</p>
+        <div style="margin-bottom:.6rem">
+          <label style="font-size:.8rem;font-weight:700;color:#55684c">الحيوان المختار:</label>
+          <input type="text" class="fill-input" placeholder="اسم الحيوان" style="width:200px;margin-right:.5rem" />
+        </div>
+        <div class="draw-section">
+          <div>
+            <div class="draw-box" id="drawBox">
+              <canvas class="draw-canvas" id="drawCanvas"></canvas>
+              <div class="draw-placeholder">🎨<br>ارسم هنا</div>
+            </div>
+            <div class="draw-toolbar" id="drawToolbar"></div>
+          </div>
+          <div class="describe-box">
+            <label>✍️ اكتب ٣ معلومات عن حيوانك:</label>
+            <textarea placeholder="١. &#10;٢. &#10;٣. "></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teacher notes -->
+      <div class="ws-card" style="display:none" id="teacherNotes">
+        <h2><span class="ws-num">👩‍🏫</span> ملاحظات المعلمة</h2>
+        <textarea style="width:100%;border:1.5px solid #86efac;border-radius:12px;padding:.7rem;
+          font-family:inherit;font-size:.9rem;min-height:100px;resize:none;outline:none;background:#f8fffe"
+          placeholder="أكتب ملاحظاتك وتقييمك هنا..."></textarea>
+        <div style="margin-top:.7rem;display:flex;gap:.6rem;flex-wrap:wrap">
+          <span style="font-size:.85rem;font-weight:700;color:#55684c">العلامة:</span>
+          <input type="number" min="0" max="100" placeholder="0-100"
+            style="width:80px;border:1.5px solid #86efac;border-radius:8px;padding:.3rem .5rem;
+            font-family:inherit;font-size:.9rem;outline:none;" id="gradeInput"
+            oninput="document.getElementById('totalScore').textContent=this.value" />
+          <span style="font-size:.85rem;color:#55684c">/ 100</span>
+        </div>
+      </div>
+
+    </main>
+
+    <div id="toast" class="toast" aria-live="polite" hidden></div>
+    <script src="script.js"></script>
+    <script>
+    /* ════════════════════════════════════
+       DATA
+    ════════════════════════════════════ */
+    const tableAnimals = [
+      { emoji:"🦁", name:"الأسد",   habitat:"السافانا الأفريقية", diet:"آكل لحوم",   age:"14 سنة",  fact:"زئيره يُسمع 8 كم",     group:"carnivore" },
+      { emoji:"🐘", name:"الفيل",   habitat:"أفريقيا وآسيا",      diet:"آكل نباتات", age:"70 سنة",  fact:"يشرب 190 لتراً يومياً", group:"herbivore" },
+      { emoji:"🦒", name:"الزرافة", habitat:"أفريقيا",             diet:"آكل نباتات", age:"25 سنة",  fact:"أطول حيوان في العالم",  group:"herbivore" },
+      { emoji:"🐬", name:"الدلفين", habitat:"المحيطات",            diet:"يأكل أسماكاً",age:"40 سنة",fact:"يتعرف على نفسه بالمرآة",group:"fish" },
+      { emoji:"🦅", name:"النسر",   habitat:"الجبال",              diet:"آكل لحوم",   age:"30 سنة",  fact:"يرى فريسته من 3 كم",   group:"carnivore" },
+      { emoji:"🦎", name:"الحرباء", habitat:"الغابات",             diet:"حشرات",      age:"5 سنوات", fact:"تغير لونها للتعبير",    group:"insects" },
+      { emoji:"🐺", name:"الذئب",   habitat:"الغابات",             diet:"آكل لحوم",   age:"12 سنة",  fact:"يتواصل بالعواء",        group:"carnivore" },
+      { emoji:"🐸", name:"الضفدع",  habitat:"قرب الماء",           diet:"حشرات",      age:"10 سنوات",fact:"يتنفس عبر جلده",        group:"insects" },
+    ];
+
+    const ynQuestions = [
+      { q:"الأسد يعيش في المحيط.", correct:false },
+      { q:"الفيل يستخدم خرطومه للشرب والاستحمام.", correct:true },
+      { q:"الزرافة أطول حيوان في العالم.", correct:true },
+      { q:"الدلفين يعيش في الصحراء.", correct:false },
+      { q:"النسر يرى فريسته من ارتفاع 3 كيلومترات.", correct:true },
+      { q:"الحرباء تغير لونها للتمويه والتعبير عن مشاعرها.", correct:true },
+      { q:"الذئب يعيش وحيداً دائماً.", correct:false },
+      { q:"الضفدع يتنفس عبر رئتيه فقط.", correct:false },
+    ];
+
+    const matchPairs = [
+      { animal:"🦁 الأسد",   desc:"ملك الغابة، زئيره يُسمع 8 كم" },
+      { animal:"🐘 الفيل",   desc:"أضخم حيوان بري، خرطومه آلته" },
+      { animal:"🦒 الزرافة", desc:"أطول حيوان، لسانها أزرق" },
+      { animal:"🐬 الدلفين", desc:"يتواصل بصفير خاص تحت الماء" },
+      { animal:"🦅 النسر",   desc:"يرى فريسته من ارتفاع 3 كم" },
+      { animal:"🐺 الذئب",   desc:"يعوي ليتواصل مع قطيعه" },
+    ];
+
+    /* ════════════════════════════════════
+       MODE
+    ════════════════════════════════════ */
+    function setMode(m){
+      document.body.classList.toggle("teacher-mode", m==="teacher");
+      document.getElementById("btnStudent").classList.toggle("active", m==="student");
+      document.getElementById("btnTeacher").classList.toggle("active", m==="teacher");
+      document.getElementById("modeLabel").textContent = m==="teacher" ? "👩‍🏫 وضع المعلمة — الإجابات ظاهرة" : "👨‍🎓 وضع الطالب";
+      document.getElementById("teacherNotes").style.display = m==="teacher" ? "" : "none";
+      updateDoneCount();
+    }
+
+    /* ════════════════════════════════════
+       BUILD TABLE
+    ════════════════════════════════════ */
+    function buildTable(){
+      const tbody = document.getElementById("animalTableBody");
+      tableAnimals.forEach(a => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="animal-emoji">${a.emoji}</span> ${a.name}</td>
+          <td>
+            <input class="fill-input" placeholder="اكتب هنا..." />
+            <div class="t-answer">✅ ${a.habitat}</div>
+          </td>
+          <td>
+            <input class="fill-input" placeholder="اكتب هنا..." />
+            <div class="t-answer">✅ ${a.diet}</div>
+          </td>
+          <td>
+            <input class="fill-input" placeholder="اكتب هنا..." />
+            <div class="t-answer">✅ ${a.age}</div>
+          </td>
+          <td>
+            <input class="fill-input" placeholder="اكتب هنا..." />
+            <div class="t-answer">✅ ${a.fact}</div>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    /* ════════════════════════════════════
+       BUILD CLASSIFY (drag & drop + click)
+    ════════════════════════════════════ */
+    function buildClassify(){
+      const tray = document.getElementById("chipsTray");
+      tableAnimals.forEach((a,i) => {
+        const chip = document.createElement("div");
+        chip.className = "drag-animal-chip";
+        chip.id = "chip-c"+i;
+        chip.dataset.group = a.group;
+        chip.dataset.name  = a.name;
+        chip.draggable = true;
+        chip.textContent = a.emoji + " " + a.name;
+
+        chip.addEventListener("dragstart", e => {
+          e.dataTransfer.setData("text/plain", i);
+          chip.style.opacity = ".5";
+        });
+        chip.addEventListener("dragend", () => chip.style.opacity = "");
+        chip.addEventListener("click", () => selectChip(i, chip));
+        tray.appendChild(chip);
+      });
+
+      document.querySelectorAll(".classify-drop").forEach(zone => {
+        zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("over"); });
+        zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+        zone.addEventListener("drop", e => {
+          e.preventDefault(); zone.classList.remove("over");
+          const idx = parseInt(e.dataTransfer.getData("text/plain"));
+          dropChip(idx, zone);
+        });
+        zone.addEventListener("click", () => {
+          if(selectedChip !== null) dropChip(selectedChip.idx, zone);
+        });
+      });
+    }
+
+    let selectedChip = null;
+    function selectChip(idx, el){
+      document.querySelectorAll(".drag-animal-chip").forEach(c => c.style.outline = "");
+      if(selectedChip && selectedChip.idx === idx){ selectedChip = null; return; }
+      selectedChip = {idx, el};
+      el.style.outline = "2.5px solid #22c55e";
+    }
+
+    function dropChip(idx, zone){
+      const a = tableAnimals[idx];
+      const chip = document.getElementById("chip-c"+idx);
+      if(chip.classList.contains("placed")) return;
+
+      const isCorrect = zone.dataset.group === a.group ||
+        (zone.dataset.group === "insects" && a.group === "insects");
+
+      const mini = document.createElement("div");
+      mini.className = "drag-animal-chip";
+      mini.style.fontSize = ".82rem";
+      mini.style.cursor = "default";
+      mini.style.border = isCorrect ? "1.5px solid #22c55e" : "1.5px solid #ef4444";
+      mini.style.background = isCorrect ? "#dcfce7" : "#fee2e2";
+      mini.textContent = a.emoji + " " + a.name;
+      zone.appendChild(mini);
+
+      chip.classList.add("placed");
+      chip.style.outline = "";
+      selectedChip = null;
+      updateDoneCount();
+    }
+
+    /* ════════════════════════════════════
+       BUILD YES/NO
+    ════════════════════════════════════ */
+    function buildYN(){
+      const list = document.getElementById("ynList");
+      ynQuestions.forEach((q,i) => {
+        const row = document.createElement("div");
+        row.className = "yn-row";
+        row.innerHTML = `
+          <span class="yn-q">${i+1}. ${q.q}</span>
+          <div class="yn-btns">
+            <button class="yn-btn yes" onclick="pickYN(this,${i},true)">✓ صح</button>
+            <button class="yn-btn no"  onclick="pickYN(this,${i},false)">✗ خطأ</button>
+          </div>
+          <span class="yn-correct">${q.correct ? "✅ صح" : "❌ خطأ"}</span>`;
+        list.appendChild(row);
+      });
+    }
+
+    function pickYN(btn, idx, val){
+      const row = btn.closest(".yn-row");
+      row.querySelectorAll(".yn-btn").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      const correct = ynQuestions[idx].correct;
+      btn.style.background = (val === correct) ? "#22c55e" : "#ef4444";
+      btn.style.color = "#fff";
+      updateDoneCount();
+    }
+
+    /* ════════════════════════════════════
+       BUILD MATCH
+    ════════════════════════════════════ */
+    let matchSelected = null;
+    let matchDone = 0;
+
+    function buildMatch(){
+      const shuffledDescs = [...matchPairs].sort(() => Math.random() - .5);
+      const aCol = document.getElementById("matchAnimals");
+      const dCol = document.getElementById("matchDescs");
+
+      matchPairs.forEach((p,i) => {
+        const el = document.createElement("div");
+        el.className = "match-item";
+        el.dataset.idx = i;
+        el.dataset.side = "animal";
+        el.innerHTML = `<span class="match-num">${i+1}</span>${p.animal}`;
+        el.onclick = () => clickMatch(el, i, "animal");
+        aCol.appendChild(el);
+      });
+
+      shuffledDescs.forEach((p,i) => {
+        const origIdx = matchPairs.indexOf(p);
+        const el = document.createElement("div");
+        el.className = "match-item";
+        el.dataset.idx = origIdx;
+        el.dataset.side = "desc";
+        el.textContent = p.desc;
+        el.onclick = () => clickMatch(el, origIdx, "desc");
+        dCol.appendChild(el);
+      });
+    }
+
+    function clickMatch(el, idx, side){
+      if(el.classList.contains("matched")) return;
+      if(!matchSelected){
+        document.querySelectorAll(".match-item.selected").forEach(e => e.classList.remove("selected"));
+        el.classList.add("selected");
+        matchSelected = {el, idx, side};
+        return;
+      }
+      if(matchSelected.side === side){
+        matchSelected.el.classList.remove("selected");
+        el.classList.add("selected");
+        matchSelected = {el, idx, side};
+        return;
+      }
+      if(matchSelected.idx === idx){
+        el.classList.add("matched");
+        matchSelected.el.classList.add("matched");
+        matchSelected.el.classList.remove("selected");
+        matchDone++;
+        speakArabic("أحسنت! إجابة صحيحة!");
+        if(matchDone === matchPairs.length) speakArabic("ممتاز! وصّلت جميع الحيوانات بوصفها الصحيح!");
+      } else {
+        el.classList.add("wrong");
+        matchSelected.el.classList.add("wrong");
+        setTimeout(() => {
+          el.classList.remove("wrong","selected");
+          matchSelected.el.classList.remove("wrong","selected");
+        }, 800);
+      }
+      matchSelected = null;
+      updateDoneCount();
+    }
+
+    /* ════════════════════════════════════
+       DRAWING CANVAS
+    ════════════════════════════════════ */
+    const COLORS = ["#16a34a","#ef4444","#f59e0b","#3b82f6","#8b5cf6","#ec4899","#000","#fff"];
+    let drawColor = "#16a34a", erasing = false, painting = false;
+
+    function buildDrawing(){
+      const toolbar = document.getElementById("drawToolbar");
+      COLORS.forEach(c => {
+        const btn = document.createElement("div");
+        btn.className = "draw-clr" + (c === drawColor ? " active" : "");
+        btn.style.background = c;
+        btn.onclick = () => {
+          erasing = false;
+          drawColor = c;
+          document.querySelectorAll(".draw-clr").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+        };
+        toolbar.appendChild(btn);
+      });
+      const eraser = document.createElement("div");
+      eraser.className = "draw-eraser";
+      eraser.textContent = "🧹 ممحاة";
+      eraser.onclick = () => { erasing = true; document.querySelectorAll(".draw-clr").forEach(b=>b.classList.remove("active")); };
+      toolbar.appendChild(eraser);
+      const clear = document.createElement("div");
+      clear.className = "draw-eraser";
+      clear.textContent = "🗑️ مسح";
+      clear.onclick = () => { const c = canvas.getContext("2d"); c.clearRect(0,0,canvas.width,canvas.height); };
+      toolbar.appendChild(clear);
+
+      const box = document.getElementById("drawBox");
+      const canvas = document.getElementById("drawCanvas");
+
+      function resizeCanvas(){
+        canvas.width  = box.offsetWidth;
+        canvas.height = box.offsetHeight;
+      }
+      resizeCanvas();
+      new ResizeObserver(resizeCanvas).observe(box);
+
+      const ctx = canvas.getContext("2d");
+
+      function getPos(e){
+        const r = canvas.getBoundingClientRect();
+        const t = e.touches ? e.touches[0] : e;
+        return [t.clientX - r.left, t.clientY - r.top];
+      }
+
+      canvas.onpointerdown = e => {
+        painting = true;
+        canvas.setPointerCapture(e.pointerId);
+        const [x,y] = getPos(e);
+        ctx.beginPath(); ctx.moveTo(x,y);
+        // dot
+        ctx.lineWidth = erasing ? 18 : 3;
+        ctx.strokeStyle = erasing ? "#ffffff" : drawColor;
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.lineTo(x+.1,y+.1); ctx.stroke();
+      };
+      canvas.onpointermove = e => {
+        if(!painting) return;
+        const [x,y] = getPos(e);
+        ctx.lineWidth = erasing ? 18 : 3;
+        ctx.strokeStyle = erasing ? "#ffffff" : drawColor;
+        ctx.lineTo(x,y); ctx.stroke();
+      };
+      canvas.onpointerup = canvas.onpointercancel = () => { painting = false; ctx.beginPath(); };
+      document.getElementById("drawBox").querySelector(".draw-placeholder").style.display = "none";
+    }
+
+    /* ════════════════════════════════════
+       DONE COUNT
+    ════════════════════════════════════ */
+    function updateDoneCount(){
+      let done = 0;
+      // table: any filled input
+      if(document.querySelector("#animalTableBody input.fill-input[value]:not([value=''])") ||
+         [...document.querySelectorAll("#animalTableBody input.fill-input")].some(i=>i.value.trim())) done++;
+      // classify: any placed
+      if(document.querySelector(".drag-animal-chip.placed")) done++;
+      // yn: any selected
+      if(document.querySelector(".yn-btn.selected")) done++;
+      // match: any matched
+      if(document.querySelector(".match-item.matched")) done++;
+      // draw: done by default if canvas exists
+      done++; // always count draw as started
+      const AR=["٠","١","٢","٣","٤","٥"];
+      document.getElementById("doneCount").textContent = AR[Math.min(done,5)];
+    }
+
+    /* ════════════════════════════════════
+       INIT
+    ════════════════════════════════════ */
+    buildTable();
+    buildClassify();
+    buildYN();
+    buildMatch();
+    buildDrawing();
+    </script>
+  </body>
+</html>

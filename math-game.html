@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>مستكشف الأرقام – سفاري الحيوانات</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* ── Phase bar ── */
+      .phase-bar { display:flex; align-items:center; justify-content:center; gap:0; margin-bottom:1.2rem; }
+      .ph-dot { width:38px;height:38px;border-radius:50%;background:#e8f5e9;border:2px solid #86efac;
+        display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:800;color:#55684c;
+        transition:all .3s;flex-shrink:0; }
+      .ph-dot.active{background:#22c55e;border-color:#15803d;color:#fff;transform:scale(1.15);}
+      .ph-dot.done{background:#16a34a;border-color:#14532d;color:#fff;}
+      .ph-line{flex:1;height:3px;background:#d1fae5;max-width:60px;transition:background .3s;}
+      .ph-line.done{background:#22c55e;}
+
+      /* ── Screen ── */
+      .screen{display:none;animation:fadeUp .35s ease;}
+      .screen.active{display:block;}
+      @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+      .sc-title{font-size:1.4rem;font-weight:900;color:#18392c;text-align:center;margin:0 0 .3rem;}
+      .sc-sub{text-align:center;color:#55684c;font-size:.93rem;margin:0 0 1.2rem;line-height:1.6;}
+
+      /* ════ PHASE 1: COUNTING ════ */
+      .animal-stage{
+        background:#fff;border-radius:24px;padding:1.5rem;
+        box-shadow:0 4px 20px rgba(0,0,0,.09);border:1px solid rgba(22,163,74,.18);
+        display:flex;flex-direction:column;align-items:center;gap:1rem;
+        max-width:420px;margin:0 auto;
+      }
+      .big-animal{font-size:6rem;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.12));
+        cursor:pointer;user-select:none;transition:transform .1s;}
+      .big-animal:active{transform:scale(.93);}
+      .legs-row{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;}
+      .leg-dot{
+        width:46px;height:46px;border-radius:50%;border:3px solid #86efac;
+        background:#f0fff4;display:flex;align-items:center;justify-content:center;
+        font-size:1.4rem;cursor:pointer;transition:all .2s;user-select:none;
+      }
+      .leg-dot.tapped{background:#22c55e;border-color:#15803d;transform:scale(1.1);}
+      .count-display{font-size:2.5rem;font-weight:900;color:#16a34a;min-height:3rem;}
+      .no-legs-msg{font-size:1rem;font-weight:700;color:#15803d;
+        background:#f0fff4;border-radius:12px;padding:.5rem 1rem;}
+
+      /* Number bubbles */
+      .bubbles{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:.5rem;}
+      .bubble{
+        width:64px;height:64px;border-radius:50%;
+        background:linear-gradient(135deg,#38bdf8,#0284c7);
+        color:#fff;font-size:1.6rem;font-weight:900;
+        display:flex;align-items:center;justify-content:center;
+        cursor:pointer;transition:transform .2s,box-shadow .2s;
+        box-shadow:0 4px 14px rgba(14,165,233,.35);border:none;font-family:inherit;
+        animation:float 2s ease-in-out infinite;
+      }
+      .bubble:nth-child(2){animation-delay:.4s;}
+      .bubble:nth-child(3){animation-delay:.8s;}
+      @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+      .bubble:hover{transform:scale(1.12) translateY(-4px);}
+      .bubble.correct{background:linear-gradient(135deg,#22c55e,#15803d);animation:none;}
+      .bubble.wrong{background:linear-gradient(135deg,#ef4444,#b91c1c);animation:shake .4s;cursor:default;}
+      @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+      .round-progress{font-size:.85rem;color:#55684c;font-weight:700;}
+
+      /* ════ PHASE 2: SORT ════ */
+      .animals-tray{display:flex;flex-wrap:wrap;gap:.8rem;justify-content:center;margin-bottom:1.2rem;}
+      .drag-animal{
+        background:#fff;border:2.5px solid rgba(22,163,74,.22);border-radius:18px;
+        padding:.7rem .9rem;font-size:2.5rem;cursor:pointer;
+        transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:.3rem;
+        user-select:none;box-shadow:0 2px 10px rgba(0,0,0,.07);
+      }
+      .drag-animal span{font-size:.75rem;font-weight:700;color:#55684c;}
+      .drag-animal.selected{border-color:#22c55e;background:#f0fff4;transform:scale(1.08);
+        box-shadow:0 0 0 3px rgba(34,197,94,.3);}
+      .drag-animal.placed{opacity:.35;pointer-events:none;}
+
+      .zones-row{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;}
+      .drop-zone{
+        background:#f8fffe;border:2.5px dashed rgba(22,163,74,.3);border-radius:18px;
+        padding:.8rem .5rem;text-align:center;min-height:120px;
+        transition:border-color .2s,background .2s;
+        display:flex;flex-direction:column;align-items:center;gap:.4rem;
+      }
+      .drop-zone.highlight{border-color:#22c55e;background:#f0fff4;}
+      .drop-zone.correct-zone{border-color:#16a34a;background:#dcfce7;}
+      .drop-zone.wrong-zone{border-color:#ef4444;background:#fee2e2;}
+      .zone-label{font-size:.82rem;font-weight:800;color:#18392c;}
+      .zone-emoji{font-size:1.6rem;}
+      .zone-animals{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem;font-size:1.6rem;min-height:40px;}
+
+      /* ════ PHASE 3: CHART ════ */
+      .chart-wrap{display:flex;align-items:flex-end;justify-content:center;gap:1.2rem;
+        height:220px;border-bottom:3px solid #16a34a;padding:0 .5rem;margin-bottom:1rem;}
+      .chart-col{display:flex;flex-direction:column;align-items:center;gap:0;width:70px;}
+      .chart-bars{display:flex;flex-direction:column-reverse;align-items:center;gap:3px;min-height:160px;
+        justify-content:flex-start;}
+      .chart-block{
+        width:52px;height:38px;border-radius:8px;
+        display:flex;align-items:center;justify-content:center;font-size:1.4rem;
+        animation:blockIn .3s cubic-bezier(.34,1.56,.64,1);
+        box-shadow:0 2px 6px rgba(0,0,0,.12);
+      }
+      @keyframes blockIn{from{transform:scale(0)}to{transform:scale(1)}}
+      .chart-label{font-size:.75rem;font-weight:800;color:#18392c;text-align:center;margin-top:.4rem;}
+      .chart-count{font-size:1.3rem;font-weight:900;color:#16a34a;}
+
+      .chart-tray{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;}
+      .tray-btn{
+        font-size:2rem;background:#fff;border:2px solid rgba(22,163,74,.25);border-radius:14px;
+        padding:.5rem .8rem;cursor:pointer;transition:all .15s;font-family:inherit;
+      }
+      .tray-btn:hover{transform:scale(1.1);}
+      .tray-btn:disabled{opacity:.35;cursor:default;}
+
+      /* ════ VICTORY ════ */
+      .victory-wrap{display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center;padding:1rem;}
+      .star-row{font-size:2.5rem;letter-spacing:.3rem;}
+      .v-badge{width:140px;height:140px;border-radius:50%;
+        background:linear-gradient(135deg,#facc15,#f59e0b);
+        display:flex;flex-direction:column;align-items:center;justify-content:center;
+        font-size:3.5rem;box-shadow:0 10px 36px rgba(245,158,11,.4);
+        animation:popIn .6s cubic-bezier(.34,1.56,.64,1);}
+      @keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+      .v-title{font-size:1.4rem;font-weight:900;color:#18392c;}
+      .v-sub{font-size:.95rem;color:#55684c;}
+      .score-big{font-size:2rem;font-weight:900;color:#16a34a;}
+
+      /* ── Shared ── */
+      .nav-btns{display:flex;gap:.7rem;justify-content:center;margin-top:1.2rem;flex-wrap:wrap;}
+      .btn-go{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;border:none;
+        padding:.8rem 2rem;border-radius:16px;font-size:1rem;font-weight:800;font-family:inherit;cursor:pointer;}
+      .btn-go:hover{opacity:.88;}
+      .btn-go:disabled{opacity:.4;cursor:default;}
+      .btn-back{background:#f0fff4;color:#16532d;border:2px solid #86efac;
+        padding:.75rem 1.4rem;border-radius:16px;font-size:.95rem;font-weight:700;font-family:inherit;cursor:pointer;}
+
+      #confettiCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:999;}
+
+      /* feedback toast inside game */
+      .fb{text-align:center;font-size:1.1rem;font-weight:800;min-height:1.8rem;padding:.3rem;}
+      .fb.ok{color:#16a34a;} .fb.err{color:#ef4444;}
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <a class="back-link" href="index.html">← الرئيسية</a>
+        <h1>🦁 سفاري الأرقام</h1>
+      </header>
+
+      <!-- Phase bar -->
+      <div class="phase-bar">
+        <div class="ph-dot active" id="ph1">١</div>
+        <div class="ph-line" id="pl1"></div>
+        <div class="ph-dot" id="ph2">٢</div>
+        <div class="ph-line" id="pl2"></div>
+        <div class="ph-dot" id="ph3">٣</div>
+      </div>
+
+      <!-- ══════ PHASE 1 ══════ -->
+      <div class="screen active" id="s1">
+        <p class="sc-title">المهمة ١: كم عدد الأرجل؟ 🦵</p>
+        <p class="sc-sub">اضغط على كل رجل لعدّها، ثم اختر الرقم الصحيح من الفقاعات!</p>
+        <div class="animal-stage">
+          <div class="round-progress" id="roundProg">الحيوان ١ من ٤</div>
+          <div class="big-animal" id="bigAnimal" title="اضغط عليّ!">🐦</div>
+          <div id="legsArea"></div>
+          <div class="count-display" id="countDisplay">🦵 ٠</div>
+          <p class="fb" id="p1fb"></p>
+          <div class="bubbles" id="bubblesRow"></div>
+        </div>
+      </div>
+
+      <!-- ══════ PHASE 2 ══════ -->
+      <div class="screen" id="s2">
+        <p class="sc-title">المهمة ٢: فرز الحيوانات 🗂️</p>
+        <p class="sc-sub">اضغط على حيوان ثم اضغط على المنطقة الصحيحة لوضعه فيها.</p>
+        <div class="animals-tray" id="animalsTray"></div>
+        <p class="fb" id="p2fb"></p>
+        <div class="zones-row" id="zonesRow"></div>
+        <div class="nav-btns">
+          <button class="btn-back" onclick="goPh(1)">← رجوع</button>
+          <button class="btn-go" id="btn2go" disabled onclick="goPh(3)">التالي: الرسم البياني ←</button>
+        </div>
+      </div>
+
+      <!-- ══════ PHASE 3 ══════ -->
+      <div class="screen" id="s3">
+        <p class="sc-title">المهمة ٣: ابنِ الرسم البياني 📊</p>
+        <p class="sc-sub">اضغط على الحيوان وضعه في العمود المناسب لبناء الرسم البياني!</p>
+        <div class="chart-tray" id="chartTray"></div>
+        <p class="fb" id="p3fb"></p>
+        <div class="chart-wrap" id="chartWrap"></div>
+        <div style="display:flex;justify-content:center;gap:1.2rem" id="chartLabels"></div>
+        <div class="nav-btns">
+          <button class="btn-back" onclick="goPh(2)">← رجوع</button>
+          <button class="btn-go" id="btn3go" disabled onclick="showVictory()">🏆 انتهيت!</button>
+        </div>
+      </div>
+
+      <!-- ══════ VICTORY ══════ -->
+      <div class="screen" id="sv">
+        <div class="victory-wrap">
+          <div class="star-row">⭐⭐⭐</div>
+          <div class="v-badge">🏆</div>
+          <p class="v-title">🎉 أحسنت يا مستكشف الأرقام!</p>
+          <p class="v-sub">لقد أكملت رحلة سفاري الحيوانات بنجاح.</p>
+          <div class="score-big" id="finalScore"></div>
+          <button class="btn-go" onclick="restartGame()">🔄 العب مجدداً</button>
+          <a href="index.html" class="btn-back" style="margin-top:.3rem">🏠 الرئيسية</a>
+        </div>
+      </div>
+    </main>
+
+    <canvas id="confettiCanvas"></canvas>
+    <div id="toast" class="toast" aria-live="polite" hidden></div>
+    <script src="script.js"></script>
+    <script>
+    // ══════════════════════════════════
+    // DATA
+    // ══════════════════════════════════
+    const countAnimals = [
+      { name:"العصفور",    emoji:"🐦", legs:2, legEmoji:"🦶" },
+      { name:"الأسد",      emoji:"🦁", legs:4, legEmoji:"🐾" },
+      { name:"النملة",     emoji:"🐜", legs:6, legEmoji:"🦵" },
+      { name:"الثعبان",    emoji:"🐍", legs:0, legEmoji:"" },
+      { name:"الفيل",      emoji:"🐘", legs:4, legEmoji:"🐾" },
+      { name:"النسر",      emoji:"🦅", legs:2, legEmoji:"🦶" },
+      { name:"الفراشة",    emoji:"🦋", legs:6, legEmoji:"🦵" },
+      { name:"الحصان",     emoji:"🐴", legs:4, legEmoji:"🐾" },
+      { name:"الدجاجة",    emoji:"🐔", legs:2, legEmoji:"🦶" },
+      { name:"العنكبوت",   emoji:"🕷️", legs:8, legEmoji:"🦵" },
+      { name:"السلحفاة",   emoji:"🐢", legs:4, legEmoji:"🐾" },
+      { name:"الضفدع",     emoji:"🐸", legs:4, legEmoji:"🐾" },
+    ];
+
+    const sortAnimals = [
+      { name:"العصفور",   emoji:"🐦", legs:2 },
+      { name:"النسر",     emoji:"🦅", legs:2 },
+      { name:"الدجاجة",   emoji:"🐔", legs:2 },
+      { name:"الأسد",     emoji:"🦁", legs:4 },
+      { name:"الفيل",     emoji:"🐘", legs:4 },
+      { name:"الحصان",    emoji:"🐴", legs:4 },
+      { name:"الكلب",     emoji:"🐕", legs:4 },
+      { name:"النملة",    emoji:"🐜", legs:6 },
+      { name:"الفراشة",   emoji:"🦋", legs:6 },
+      { name:"النحلة",    emoji:"🐝", legs:6 },
+    ];
+
+    const zones = [
+      { label:"ذو ساقين",        legs:2, emoji:"🐦", color:"#bfdbfe" },
+      { label:"ذو أربع سيقان",   legs:4, emoji:"🦁", color:"#fed7aa" },
+      { label:"ذو ست أرجل",      legs:6, emoji:"🐜", color:"#bbf7d0" },
+    ];
+
+    // ══════════════════════════════════
+    // STATE
+    // ══════════════════════════════════
+    let phase = 1;
+    let p1Round = 0, p1Score = 0, p1Tapped = 0, p1Done = false;
+    let p2Selected = null, p2Placed = {};  // { animalIdx: zoneLegs }
+    let p3Added = {};  // { legs: count }
+    let totalScore = 0;
+
+    // ══════════════════════════════════
+    // CONFETTI
+    // ══════════════════════════════════
+    const cvs = document.getElementById("confettiCanvas");
+    const cx  = cvs.getContext("2d");
+    const COLORS = ["#22c55e","#facc15","#f97316","#ec4899","#818cf8","#38bdf8"];
+    let parts = [], animId2 = null;
+    function resize2(){cvs.width=innerWidth;cvs.height=innerHeight;}
+    resize2();addEventListener("resize",resize2);
+    function confetti(count=100){
+      resize2();parts=[];
+      for(let i=0;i<count;i++) parts.push({
+        x:Math.random()*cvs.width, y:Math.random()*cvs.height*.4-20,
+        r:Math.random()*7+3, color:COLORS[~~(Math.random()*COLORS.length)],
+        tilt:Math.random()*10-5, ts:Math.random()*.15+.05,
+        spd:Math.random()*3+2, op:1, sh:Math.random()>.5?"c":"r"
+      });
+      if(animId2)cancelAnimationFrame(animId2);
+      (function loop(){
+        cx.clearRect(0,0,cvs.width,cvs.height); let alive=false;
+        parts.forEach(p=>{
+          p.y+=p.spd;p.tilt+=p.ts;p.op=Math.max(0,p.op-.009);
+          if(p.y<cvs.height&&p.op>0)alive=true;
+          cx.save();cx.globalAlpha=p.op;cx.fillStyle=p.color;
+          cx.translate(p.x+p.r,p.y+p.r);cx.rotate(p.tilt);
+          if(p.sh==="c"){cx.beginPath();cx.arc(0,0,p.r,0,Math.PI*2);cx.fill();}
+          else cx.fillRect(-p.r,-p.r/2,p.r*2,p.r);
+          cx.restore();
+        });
+        if(alive)animId2=requestAnimationFrame(loop);
+        else cx.clearRect(0,0,cvs.width,cvs.height);
+      })();
+    }
+
+    // ══════════════════════════════════
+    // PHASE NAVIGATION
+    // ══════════════════════════════════
+    function goPh(n){
+      document.getElementById("s"+phase).classList.remove("active");
+      document.getElementById("sv").classList.remove("active");
+      phase=n;
+      const el=document.getElementById("s"+n);
+      if(el)el.classList.add("active");
+      // bar
+      [1,2,3].forEach(i=>{
+        document.getElementById("ph"+i).className="ph-dot"+(i<n?" done":i===n?" active":"");
+        if(i<3)document.getElementById("pl"+i).className="ph-line"+(i<n?" done":"");
+      });
+      if(n===2)buildSortPhase();
+      if(n===3)buildChartPhase();
+      window.scrollTo({top:0,behavior:"smooth"});
+    }
+
+    // ══════════════════════════════════
+    // PHASE 1: COUNTING
+    // ══════════════════════════════════
+    function initP1(){
+      p1Round=0;p1Score=0;p1Tapped=0;p1Done=false;
+      showRound();
+    }
+
+    function showRound(){
+      const a=countAnimals[p1Round];
+      document.getElementById("roundProg").textContent=`السؤال ${toAr(p1Round+1)} من ${toAr(countAnimals.length)}`;
+      document.getElementById("bigAnimal").textContent=a.emoji;
+      document.getElementById("p1fb").textContent="";
+      document.getElementById("p1fb").className="fb";
+      p1Tapped=0;
+      renderLegs(a);
+      renderBubbles(a);
+      document.getElementById("countDisplay").textContent = a.legs===0?"لا أرجل! 🐍":"🦵 ٠";
+    }
+
+    function renderLegs(a){
+      const area=document.getElementById("legsArea");
+      if(a.legs===0){
+        area.innerHTML=`<p class="no-legs-msg">🐍 لا أرجل للثعبان! إنه يزحف بجسمه.</p>`;
+        return;
+      }
+      area.innerHTML="<div class='legs-row' id='legsRow'></div>";
+      const row=document.getElementById("legsRow");
+      for(let i=0;i<a.legs;i++){
+        const d=document.createElement("div");
+        d.className="leg-dot";
+        d.textContent=a.legEmoji||"🦵";
+        d.dataset.idx=i;
+        d.onclick=()=>tapLeg(d,i,a);
+        row.appendChild(d);
+      }
+    }
+
+    function tapLeg(el,idx,a){
+      if(el.classList.contains("tapped"))return;
+      el.classList.add("tapped");
+      p1Tapped++;
+      document.getElementById("countDisplay").textContent=`🦵 ${toAr(p1Tapped)}`;
+      speakArabic(String(p1Tapped));
+    }
+
+    function renderBubbles(a){
+      const row=document.getElementById("bubblesRow");
+      row.innerHTML="";
+      const correct=a.legs;
+      const opts=shuffle([correct,...getWrongNums(correct,a.legs===0)]);
+      opts.forEach(n=>{
+        const b=document.createElement("button");
+        b.className="bubble";
+        b.textContent=toAr(n);
+        b.onclick=()=>pickAnswer(n,correct,b,a);
+        row.appendChild(b);
+      });
+    }
+
+    function pickAnswer(chosen,correct,btn,a){
+      document.querySelectorAll(".bubble").forEach(b=>b.disabled=true);
+      if(chosen===correct){
+        btn.classList.add("correct");
+        p1Score+=10;
+        document.getElementById("p1fb").textContent="✅ أحسنت! إجابة صحيحة!";
+        document.getElementById("p1fb").className="fb ok";
+        confetti(80);
+        speakArabic("أحسنت! إجابة صحيحة!");
+      } else {
+        btn.classList.add("wrong");
+        document.getElementById("p1fb").textContent=`❌ الجواب الصحيح هو ${toAr(correct)}`;
+        document.getElementById("p1fb").className="fb err";
+        speakArabic("حاول مرة أخرى في المرة القادمة");
+      }
+      setTimeout(()=>{
+        p1Round++;
+        if(p1Round<countAnimals.length){ showRound(); }
+        else {
+          document.getElementById("p1fb").textContent="🎉 أكملت مهمة العد! هيا للمهمة التالية!";
+          document.getElementById("p1fb").className="fb ok";
+          setTimeout(()=>goPh(2),1400);
+        }
+      },1600);
+    }
+
+    // ══════════════════════════════════
+    // PHASE 2: SORT
+    // ══════════════════════════════════
+    function buildSortPhase(){
+      p2Selected=null; p2Placed={};
+      // Tray
+      const tray=document.getElementById("animalsTray");
+      tray.innerHTML="";
+      sortAnimals.forEach((a,i)=>{
+        const el=document.createElement("div");
+        el.className="drag-animal";
+        el.id="da-"+i;
+        el.innerHTML=`${a.emoji}<span>${a.name}</span>`;
+        el.onclick=()=>selectDragAnimal(i,el);
+        tray.appendChild(el);
+      });
+      // Zones
+      const zr=document.getElementById("zonesRow");
+      zr.innerHTML="";
+      zones.forEach(z=>{
+        const d=document.createElement("div");
+        d.className="drop-zone";
+        d.dataset.legs=z.legs;
+        d.id="zone-"+z.legs;
+        d.innerHTML=`<div class="zone-emoji">${z.emoji}</div>
+          <div class="zone-label">${z.label}</div>
+          <div class="zone-animals" id="za-${z.legs}"></div>`;
+        d.onclick=()=>dropIntoZone(z.legs);
+        zr.appendChild(d);
+      });
+      document.getElementById("p2fb").textContent="";
+      document.getElementById("btn2go").disabled=true;
+    }
+
+    function selectDragAnimal(i,el){
+      if(el.classList.contains("placed"))return;
+      document.querySelectorAll(".drag-animal").forEach(e=>e.classList.remove("selected"));
+      p2Selected=i;
+      el.classList.add("selected");
+      speakArabic(sortAnimals[i].name);
+    }
+
+    function dropIntoZone(zoneLeg){
+      if(p2Selected===null){
+        document.getElementById("p2fb").textContent="اضغط على حيوان أولاً!";
+        document.getElementById("p2fb").className="fb err";
+        return;
+      }
+      const a=sortAnimals[p2Selected];
+      const correct=a.legs===zoneLeg;
+      const zone=document.getElementById("zone-"+zoneLeg);
+      const anEl=document.getElementById("da-"+p2Selected);
+
+      // animate zone
+      zone.classList.add(correct?"correct-zone":"wrong-zone");
+      setTimeout(()=>zone.classList.remove("correct-zone","wrong-zone"),700);
+
+      if(correct){
+        p2Placed[p2Selected]=zoneLeg;
+        const za=document.getElementById("za-"+zoneLeg);
+        za.textContent+=" "+a.emoji;
+        anEl.classList.add("placed");
+        anEl.classList.remove("selected");
+        p2Selected=null;
+        p1Score+=5;
+        document.getElementById("p2fb").textContent=`✅ صحيح! ${a.name} لديه ${toAr(a.legs)} أرجل.`;
+        document.getElementById("p2fb").className="fb ok";
+        speakArabic("صحيح! "+a.name);
+        confetti(50);
+        // Check if all placed
+        if(Object.keys(p2Placed).length===sortAnimals.length){
+          document.getElementById("btn2go").disabled=false;
+          speakArabic("ممتاز! فرزت كل الحيوانات بنجاح!");
+        }
+      } else {
+        document.getElementById("p2fb").textContent=`❌ حاول مرة أخرى! عدد أرجل ${a.name}: ${toAr(a.legs)}`;
+        document.getElementById("p2fb").className="fb err";
+        anEl.classList.remove("selected");
+        p2Selected=null;
+        speakArabic("حاول مجدداً!");
+      }
+    }
+
+    // ══════════════════════════════════
+    // PHASE 3: CHART
+    // ══════════════════════════════════
+    function buildChartPhase(){
+      p3Added={};
+      zones.forEach(z=>{ p3Added[z.legs]=0; });
+      // Tray: animals from phase 2
+      const tray=document.getElementById("chartTray");
+      tray.innerHTML="";
+      sortAnimals.forEach((a,i)=>{
+        const b=document.createElement("button");
+        b.className="tray-btn";
+        b.textContent=a.emoji;
+        b.title=a.name;
+        b.dataset.idx=i;
+        b.dataset.legs=a.legs;
+        b.onclick=()=>addToChart(a,b);
+        tray.appendChild(b);
+      });
+      // Chart columns
+      const cw=document.getElementById("chartWrap");
+      cw.innerHTML="";
+      const cl=document.getElementById("chartLabels");
+      cl.innerHTML="";
+      zones.forEach(z=>{
+        const col=document.createElement("div");
+        col.className="chart-col";
+        col.innerHTML=`<div class="chart-bars" id="bars-${z.legs}"></div>
+          <div class="chart-count" id="cnt-${z.legs}">٠</div>`;
+        cw.appendChild(col);
+        const lbl=document.createElement("div");
+        lbl.style.cssText="text-align:center;width:70px;font-size:.75rem;font-weight:700;color:#18392c;";
+        lbl.textContent=z.label;
+        cl.appendChild(lbl);
+      });
+      document.getElementById("p3fb").textContent="اضغط على كل حيوان وأضفه للرسم!";
+      document.getElementById("p3fb").className="fb";
+      document.getElementById("btn3go").disabled=true;
+    }
+
+    function addToChart(animal,btn){
+      btn.disabled=true;
+      const legs=animal.legs;
+      const bars=document.getElementById("bars-"+legs);
+      const blk=document.createElement("div");
+      blk.className="chart-block";
+      blk.style.background=zones.find(z=>z.legs===legs)?.color||"#bbf7d0";
+      blk.textContent=animal.emoji;
+      bars.appendChild(blk);
+      p3Added[legs]=(p3Added[legs]||0)+1;
+      document.getElementById("cnt-"+legs).textContent=toAr(p3Added[legs]);
+      p1Score+=5;
+      speakArabic(animal.name);
+      // Check done
+      const total=Object.values(p3Added).reduce((s,v)=>s+v,0);
+      if(total===sortAnimals.length){
+        const winner=zones.reduce((a,b)=>(p3Added[a.legs]||0)>=(p3Added[b.legs]||0)?a:b);
+        document.getElementById("p3fb").textContent=`📊 مجموعة "${winner.label}" هي الأكبر!`;
+        document.getElementById("p3fb").className="fb ok";
+        document.getElementById("btn3go").disabled=false;
+        confetti(120);
+        speakArabic("رسمك البياني اكتمل! "+winner.label+" هي المجموعة الأكبر!");
+      }
+    }
+
+    // ══════════════════════════════════
+    // VICTORY
+    // ══════════════════════════════════
+    function showVictory(){
+      totalScore=p1Score;
+      [1,2,3].forEach(i=>{
+        document.getElementById("s"+i).classList.remove("active");
+        document.getElementById("ph"+i).className="ph-dot done";
+        if(i<3)document.getElementById("pl"+i).className="ph-line done";
+      });
+      document.getElementById("sv").classList.add("active");
+      document.getElementById("finalScore").textContent=`🌟 نقاطك: ${toAr(totalScore)}`;
+      confetti(160);
+      speakArabic("مبروك! أكملت رحلة سفاري الأرقام بنجاح! أنت مستكشف أرقام حقيقي!");
+    }
+
+    function restartGame(){
+      p1Score=0;p1Round=0;p2Placed={};p2Selected=null;p3Added={};
+      document.getElementById("sv").classList.remove("active");
+      goPh(1);
+      initP1();
+    }
+
+    // ══════════════════════════════════
+    // HELPERS
+    // ══════════════════════════════════
+    const AR=["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
+    function toAr(n){ return String(n).split("").map(c=>AR[+c]||c).join(""); }
+
+    function shuffle(a){ return a.sort(()=>Math.random()-.5); }
+
+    function getWrongNums(correct, isZero){
+      if(isZero) return shuffle([2,4,6]).slice(0,2);
+      const pool=[0,2,4,6,8,10].filter(n=>n!==correct);
+      return shuffle(pool).slice(0,2);
+    }
+
+    // ══════════════════════════════════
+    // INIT
+    // ══════════════════════════════════
+    initP1();
+    </script>
+  </body>
+</html>

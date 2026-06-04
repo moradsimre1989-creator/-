@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>رحلة البذرة - عالم الطبيعة</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* ── Journey Container ── */
+      .journey-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.2rem;
+      }
+
+      /* Stage label */
+      .stage-label {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #18392c;
+        text-align: center;
+      }
+
+      .stage-sub {
+        font-size: 1rem;
+        color: #18392c;
+        text-align: center;
+        max-width: 400px;
+        line-height: 1.75;
+        background: rgba(255,255,255,0.85);
+        border-radius: 16px;
+        padding: 0.9rem 1.2rem;
+        border: 1px solid rgba(22,163,74,0.18);
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      }
+
+      .fun-fact {
+        font-size: 0.88rem;
+        color: #15803d;
+        font-weight: 700;
+        text-align: center;
+        background: #f0fff4;
+        border: 1.5px solid #86efac;
+        border-radius: 14px;
+        padding: 0.6rem 1rem;
+        max-width: 400px;
+      }
+
+      /* ── Plant Image ── */
+      .plant-scene {
+        position: relative;
+        width: 100%;
+        max-width: 360px;
+      }
+
+      .plant-img-wrap {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 22px;
+        overflow: hidden;
+        background: linear-gradient(135deg, #d1fae5, #bbf7d0);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 6rem;
+        position: relative;
+        box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+        border: 3px solid rgba(22,163,74,0.2);
+      }
+
+      .plant-img-wrap img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+        transition: opacity 0.7s ease;
+      }
+
+      .plant-img-wrap img.visible { opacity: 1; }
+
+      .plant-emoji {
+        position: absolute;
+        transition: opacity 0.4s;
+        font-size: 6rem;
+      }
+
+      .stage-badge {
+        position: absolute;
+        bottom: 10px;
+        right: 12px;
+        background: rgba(0,0,0,0.52);
+        color: #fff;
+        font-size: 0.82rem;
+        font-weight: 700;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        backdrop-filter: blur(4px);
+      }
+
+      /* ── Water button ── */
+      .water-btn {
+        background: linear-gradient(135deg, #38bdf8, #0284c7);
+        color: #fff;
+        border: none;
+        padding: 0.9rem 2.2rem;
+        border-radius: 20px;
+        font-size: 1.15rem;
+        font-weight: 800;
+        font-family: inherit;
+        cursor: pointer;
+        box-shadow: 0 6px 20px rgba(14,165,233,0.35);
+        transition: transform 0.15s, opacity 0.2s;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .water-btn:hover  { transform: scale(1.04); }
+      .water-btn:active { transform: scale(0.97); }
+      .water-btn:disabled { opacity: 0.5; cursor: default; }
+
+      /* Water drops animation */
+      .drops-container {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .drop {
+        position: absolute;
+        width: 6px;
+        height: 10px;
+        background: rgba(255,255,255,0.8);
+        border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+        animation: dropFall 0.7s ease-in forwards;
+        top: -12px;
+      }
+
+      @keyframes dropFall {
+        to { top: 110%; opacity: 0; }
+      }
+
+      /* Stage dots */
+      .stage-dots {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: center;
+      }
+
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #d1fae5;
+        border: 2px solid #86efac;
+        transition: background 0.3s;
+      }
+
+      .dot.done { background: #22c55e; border-color: #16a34a; }
+      .dot.active { background: #4ade80; border-color: #22c55e; transform: scale(1.3); }
+
+      /* Read button */
+      .read-btn {
+        background: linear-gradient(135deg, #22c55e, #15803d);
+        color: #fff;
+        border: none;
+        padding: 0.6rem 1.4rem;
+        border-radius: 14px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        transition: opacity 0.2s;
+      }
+
+      .read-btn:hover { opacity: 0.88; }
+
+      /* Celebration */
+      .celebration {
+        font-size: 1.3rem;
+        font-weight: 900;
+        color: #16a34a;
+        text-align: center;
+        display: none;
+        animation: popIn 0.5s cubic-bezier(.34,1.56,.64,1);
+      }
+
+      .celebration.show { display: block; }
+
+      @keyframes popIn {
+        from { transform: scale(0); }
+        to   { transform: scale(1); }
+      }
+
+      /* Reset btn */
+      .reset-btn {
+        background: #f0fff4;
+        color: #16532d;
+        border: 2px solid #86efac;
+        padding: 0.55rem 1.2rem;
+        border-radius: 14px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        display: none;
+      }
+
+      .reset-btn.show { display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <a class="back-link" href="index.html">← عودة إلى الرئيسية</a>
+        <h1>🌱 رحلة البذرة</h1>
+      </header>
+
+      <section class="hero-card" style="margin-bottom:1rem">
+        <div class="hero-content">
+          <p class="hero-title">اسقِ البذرة وشاهد النبتة تنمو!</p>
+          <p class="hero-text">كل ضغطة على زر الري تأخذنا لمرحلة جديدة من حياة النبتة.</p>
+        </div>
+        <div class="hero-illustration">💧</div>
+      </section>
+
+      <section class="page-section journey-wrap">
+
+        <!-- Stage label -->
+        <div class="stage-label" id="stageLabel">المرحلة ١: البذرة 🌰</div>
+
+        <!-- Stage dots -->
+        <div class="stage-dots" id="stageDots"></div>
+
+        <!-- Plant scene -->
+        <div class="plant-scene">
+          <div class="plant-img-wrap" id="plantImgWrap">
+            <span class="plant-emoji" id="plantEmoji">🌰</span>
+            <img id="plantImg" alt="مرحلة النمو" />
+            <span class="stage-badge" id="stageBadge">البذرة</span>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <p class="stage-sub" id="stageSub"></p>
+        <p class="fun-fact" id="funFact"></p>
+
+        <!-- Buttons -->
+        <div style="display:flex;gap:0.7rem;align-items:center;flex-wrap:wrap;justify-content:center">
+          <button class="water-btn" id="waterBtn">
+            💧 اسقِ النبتة
+            <div class="drops-container" id="dropsContainer"></div>
+          </button>
+          <button class="read-btn" onclick="speakArabic(document.getElementById('stageSub').textContent)">
+            🔊 اقرأ لي
+          </button>
+        </div>
+
+        <div class="celebration" id="celebration">🎉 أحسنت! اكتملت رحلة البذرة! 🌺</div>
+        <button class="reset-btn" id="resetBtn">🔄 ابدأ من جديد</button>
+
+      </section>
+
+      <footer class="bottom-nav">
+        <a class="nav-item" href="index.html">🏠 الرئيسية</a>
+        <a class="nav-item" href="games.html">🧠 الألعاب</a>
+        <a class="nav-item" href="gallery.html">📤 رفع</a>
+        <a class="nav-item" href="classroom.html">💬 الرسائل</a>
+        <a class="nav-item" href="index.html">👤 الملف</a>
+      </footer>
+    </main>
+
+    <div id="toast" class="toast" aria-live="polite" hidden></div>
+    <script src="script.js"></script>
+    <script>
+      const stages = [
+        {
+          label: "المرحلة ١: نواة الزيتون 🫒",
+          badge: "النواة",
+          emoji: "🫒",
+          desc: "داخل كل حبة زيتون توجد نواة صلبة صغيرة — هذه هي البذرة! إذا زرعناها في تربة دافئة وسقيناها، ستبدأ رحلة شجرة جديدة.",
+          fact: "💡 النواة تحتاج من 3 إلى 6 أسابيع حتى تنبت!",
+          imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Olive_noyaux.jpg/480px-Olive_noyaux.jpg",
+          wikiTitle: "Olive",
+        },
+        {
+          label: "المرحلة ٢: الجذور تنمو 🌿",
+          badge: "الجذور",
+          emoji: "🌱",
+          desc: "أول ما يخرج من النواة هو الجذر! ينمو نحو الأسفل ليمتص الماء والمعادن من التربة. ثم تخرج ساق رفيعة نحو الأعلى باتجاه الشمس.",
+          fact: "💡 الجذر ينمو دائماً للأسفل بسبب الجاذبية الأرضية!",
+          imgUrl: null,
+          wikiTitle: "Germination",
+        },
+        {
+          label: "المرحلة ٣: الشتلة الصغيرة 🌱",
+          badge: "الشتلة",
+          emoji: "🌿",
+          desc: "تشقّ الشتلة الصغيرة التربة وتطلع نحو الشمس! أوراقها الأولى ضيّقة ولونها أخضر فضي مميز. تحتاج شمساً كثيرة وماءً منتظماً.",
+          fact: "💡 الزيتون يحبّ أشعة الشمس ولا يحبّ الماء الزائد!",
+          imgUrl: null,
+          wikiTitle: "Seedling",
+        },
+        {
+          label: "المرحلة ٤: أوراق الزيتون 🍃",
+          badge: "الأوراق",
+          emoji: "🍃",
+          desc: "أوراق الزيتون مميزة جداً — طويلة ورفيعة، خضراء لامعة من الأعلى وفضية ناعمة من الأسفل. تصنع الأوراق غذاء الشجرة من ضوء الشمس والماء والهواء.",
+          fact: "💡 الزيتون شجرة دائمة الخضرة — لا تسقط أوراقها في الشتاء!",
+          imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Olive_leaf.jpg/480px-Olive_leaf.jpg",
+          wikiTitle: "Olive_leaf",
+        },
+        {
+          label: "المرحلة ٥: شجرة الزيتون 🌳",
+          badge: "الشجرة",
+          emoji: "🌳",
+          desc: "الشجرة أصبحت كبيرة وقوية! جذعها يصبح ملتوياً وجميلاً مع الزمن. شجرة الزيتون تعيش آلاف السنين وهي رمز السلام في أرضنا.",
+          fact: "💡 أقدم أشجار الزيتون في فلسطين عمرها أكثر من ١٠٠٠ سنة!",
+          imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Olive_trees_in_Gethsemane.jpg/480px-Olive_trees_in_Gethsemane.jpg",
+          wikiTitle: "Olea_europaea",
+        },
+        {
+          label: "المرحلة ٦: الزيتون يُثمر 🫒",
+          badge: "الثمار",
+          emoji: "🫒",
+          desc: "أخيراً تظهر ثمار الزيتون! تبدأ خضراء صغيرة ثم تكبر وتتحول إلى اللون الأسود عند نضجها. منها نحصل على زيت الزيتون الصحي الذهبي اللون.",
+          fact: "💡 شجرة زيتون واحدة تُنتج ما يكفي لصنع 8 لترات من الزيت سنوياً!",
+          imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Olives_on_a_olive_tree.jpg/480px-Olives_on_a_olive_tree.jpg",
+          wikiTitle: "Olive_oil_production",
+        },
+      ];
+
+      let current = 0;
+      const TOTAL = stages.length;
+
+      // Pre-fetch all images
+      const imageCache = {};
+      stages.forEach(async (s) => {
+        try {
+          const res = await fetch(
+            `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(s.wikiTitle)}`
+          );
+          const data = await res.json();
+          imageCache[s.wikiTitle] = data.originalimage?.source || data.thumbnail?.source || null;
+        } catch { imageCache[s.wikiTitle] = null; }
+      });
+
+      // Build dots
+      const dotsEl = document.getElementById("stageDots");
+      for (let i = 0; i < TOTAL; i++) {
+        const d = document.createElement("span");
+        d.className = "dot";
+        d.id = `dot-${i}`;
+        dotsEl.appendChild(d);
+      }
+
+      const plantImg   = document.getElementById("plantImg");
+      const plantEmoji = document.getElementById("plantEmoji");
+      const stageBadge = document.getElementById("stageBadge");
+
+      function showImage(src) {
+        plantImg.onload = () => {
+          plantImg.classList.add("visible");
+          plantEmoji.style.opacity = "0";
+        };
+        plantImg.onerror = () => {};
+        plantImg.src = src;
+      }
+
+      function applyStage(s) {
+        // Reset image
+        plantImg.classList.remove("visible");
+        plantImg.src = "";
+        plantEmoji.textContent = s.emoji;
+        plantEmoji.style.opacity = "1";
+        stageBadge.textContent = s.badge;
+
+        // 1) Use direct URL if provided
+        if (s.imgUrl) {
+          showImage(s.imgUrl);
+        } else {
+          // 2) Try Wikipedia API
+          const cached = imageCache[s.wikiTitle];
+          if (cached) {
+            showImage(cached);
+          } else {
+            fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(s.wikiTitle)}`)
+              .then(r => r.json())
+              .then(data => {
+                const url = data.originalimage?.source || data.thumbnail?.source;
+                if (url) { imageCache[s.wikiTitle] = url; showImage(url); }
+              }).catch(() => {});
+          }
+        }
+
+        // Labels
+        document.getElementById("stageLabel").textContent = s.label;
+        document.getElementById("stageSub").textContent = s.desc;
+        document.getElementById("funFact").textContent = s.fact || "";
+
+        // Dots
+        for (let i = 0; i < TOTAL; i++) {
+          const d = document.getElementById(`dot-${i}`);
+          d.className = "dot" + (i < current ? " done" : i === current ? " active" : "");
+        }
+      }
+
+      function spawnDrops() {
+        const container = document.getElementById("dropsContainer");
+        for (let i = 0; i < 8; i++) {
+          const drop = document.createElement("div");
+          drop.className = "drop";
+          drop.style.left = (10 + Math.random() * 80) + "%";
+          drop.style.animationDelay = (Math.random() * 0.3) + "s";
+          container.appendChild(drop);
+          setTimeout(() => drop.remove(), 1100);
+        }
+      }
+
+      const waterBtn = document.getElementById("waterBtn");
+      const celebration = document.getElementById("celebration");
+      const resetBtn = document.getElementById("resetBtn");
+
+      waterBtn.addEventListener("click", () => {
+        spawnDrops();
+
+        if (current < TOTAL - 1) {
+          current++;
+          applyStage(stages[current]);
+          speakArabic(stages[current].desc);
+        }
+
+        if (current === TOTAL - 1) {
+          waterBtn.disabled = true;
+          waterBtn.textContent = "🌸 اكتملت الرحلة!";
+          celebration.classList.add("show");
+          resetBtn.classList.add("show");
+          speakArabic("أحسنت! اكتملت رحلة البذرة. النبتة أصبحت زهرة جميلة!");
+        }
+      });
+
+      resetBtn.addEventListener("click", () => {
+        current = 0;
+        plantImg.classList.remove("visible");
+        plantImg.src = "";
+        applyStage(stages[0]);
+        waterBtn.disabled = false;
+        waterBtn.innerHTML = '💧 اسقِ النبتة<div class="drops-container" id="dropsContainer"></div>';
+        celebration.classList.remove("show");
+        resetBtn.classList.remove("show");
+      });
+
+      // Init
+      applyStage(stages[0]);
+    </script>
+  </body>
+</html>

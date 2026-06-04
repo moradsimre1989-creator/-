@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تحدي المكتشف الصغير</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* ── Steps bar ── */
+      .steps-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0;
+        margin-bottom: 1.4rem;
+      }
+
+      .step-dot {
+        width: 36px; height: 36px;
+        border-radius: 50%;
+        background: #e8f5e9;
+        border: 2px solid #86efac;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1rem; font-weight: 800; color: #55684c;
+        transition: all 0.3s;
+        flex-shrink: 0;
+      }
+      .step-dot.active  { background: #22c55e; border-color: #15803d; color: #fff; transform: scale(1.15); }
+      .step-dot.done    { background: #16a34a; border-color: #14532d; color: #fff; }
+      .step-line { flex: 1; height: 3px; background: #d1fae5; max-width: 48px; transition: background 0.3s; }
+      .step-line.done { background: #22c55e; }
+
+      /* ── Screen ── */
+      .screen { display: none; animation: fadeUp 0.35s ease; }
+      .screen.active { display: block; }
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(14px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+
+      .screen-title {
+        font-size: 1.35rem; font-weight: 900; color: #18392c;
+        text-align: center; margin: 0 0 0.3rem;
+      }
+      .screen-sub {
+        text-align: center; color: #55684c; font-size: 0.93rem;
+        margin: 0 0 1.2rem; line-height: 1.6;
+      }
+
+      /* ── Animal cards ── */
+      .animal-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.9rem;
+      }
+
+      .animal-card {
+        background: #fff;
+        border: 2.5px solid rgba(22,163,74,0.2);
+        border-radius: 18px;
+        padding: 0.9rem 0.7rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+      }
+      .animal-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+      .animal-card.selected { border-color: #22c55e; background: #f0fff4; box-shadow: 0 0 0 3px rgba(34,197,94,0.25); }
+
+      .animal-img-box {
+        width: 80px; height: 80px; border-radius: 50%;
+        background: linear-gradient(135deg,#d1fae5,#bbf7d0);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 2.4rem; overflow: hidden; flex-shrink: 0;
+      }
+      .animal-img-box img { width:100%; height:100%; object-fit:cover; display:none; border-radius:50%; }
+      .animal-img-box img.vis { display:block; }
+
+      .animal-name { font-weight: 800; font-size: 1rem; color: #18392c; }
+      .animal-need { font-size: 0.75rem; color: #55684c; line-height: 1.5; }
+
+      /* ── Materials ── */
+      .materials-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 0.8rem;
+      }
+
+      .mat-card {
+        background: #fff;
+        border: 2px solid rgba(22,163,74,0.18);
+        border-radius: 16px;
+        padding: 0.8rem 0.6rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.18s;
+        position: relative;
+      }
+      .mat-card:hover { transform: translateY(-2px); }
+      .mat-card.checked { border-color: #22c55e; background: #f0fff4; }
+      .mat-card .mat-emoji { font-size: 2rem; }
+      .mat-card .mat-name { font-size: 0.82rem; font-weight: 700; color: #18392c; margin-top: 0.3rem; }
+      .mat-check {
+        position: absolute; top: 6px; left: 8px;
+        width: 20px; height: 20px; border-radius: 50%;
+        background: #22c55e; color: #fff;
+        font-size: 0.75rem; display: none;
+        align-items: center; justify-content: center;
+      }
+      .mat-card.checked .mat-check { display: flex; }
+
+      .mat-hint { font-size: 0.8rem; color: #55684c; text-align: center; margin-top: 0.5rem; }
+
+      /* ── Workshop ── */
+      .role-tabs {
+        display: flex; gap: 0.6rem; justify-content: center; margin-bottom: 1.1rem;
+      }
+      .role-tab {
+        flex: 1; max-width: 160px;
+        padding: 0.7rem 1rem; border-radius: 14px; border: 2px solid;
+        font-weight: 800; font-size: 0.95rem; cursor: pointer;
+        transition: all 0.2s; font-family: inherit;
+      }
+      .role-tab.engineer { border-color: #0284c7; color: #0284c7; background: #f0f9ff; }
+      .role-tab.artist   { border-color: #d946ef; color: #d946ef; background: #fdf4ff; }
+      .role-tab.engineer.active { background: #0284c7; color: #fff; }
+      .role-tab.artist.active   { background: #d946ef; color: #fff; }
+
+      .steps-list { display: flex; flex-direction: column; gap: 0.7rem; }
+
+      .work-step {
+        background: #fff;
+        border-radius: 16px;
+        border: 1px solid rgba(22,163,74,0.18);
+        padding: 0.9rem 1rem;
+        display: flex; align-items: flex-start; gap: 0.8rem;
+      }
+      .work-step-num {
+        width: 32px; height: 32px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 900; font-size: 0.9rem; flex-shrink: 0;
+        color: #fff;
+      }
+      .engineer .work-step-num { background: #0284c7; }
+      .artist   .work-step-num { background: #d946ef; }
+      .work-step-text { font-size: 0.92rem; color: #18392c; line-height: 1.6; }
+
+      /* ── Gallery ── */
+      .upload-area {
+        border: 3px dashed rgba(22,163,74,0.35);
+        border-radius: 22px;
+        background: #f8fffe;
+        padding: 2rem 1rem;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.2s;
+      }
+      .upload-area:hover { border-color: #22c55e; background: #f0fff4; }
+      .upload-area input { display: none; }
+      .upload-icon { font-size: 3rem; margin-bottom: 0.5rem; }
+      .upload-text { font-size: 0.95rem; color: #55684c; font-weight: 700; }
+
+      .preview-img {
+        width: 100%; max-height: 260px;
+        object-fit: cover; border-radius: 18px;
+        margin-top: 0.8rem; display: none;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+      }
+
+      .badge-wrap {
+        display: none; flex-direction: column; align-items: center;
+        gap: 0.7rem; text-align: center; margin-top: 1rem;
+        animation: popIn 0.6s cubic-bezier(.34,1.56,.64,1);
+      }
+      .badge-wrap.show { display: flex; }
+      @keyframes popIn { from{transform:scale(0)} to{transform:scale(1)} }
+
+      .badge-circle {
+        width: 130px; height: 130px; border-radius: 50%;
+        background: linear-gradient(135deg, #facc15, #f59e0b);
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        box-shadow: 0 8px 32px rgba(245,158,11,0.4);
+        font-size: 2.8rem;
+      }
+      .badge-title { font-size: 1.2rem; font-weight: 900; color: #18392c; }
+      .badge-sub   { font-size: 0.88rem; color: #55684c; }
+
+      /* ── Nav btn ── */
+      .nav-btns { display: flex; gap: 0.7rem; justify-content: center; margin-top: 1.2rem; flex-wrap: wrap; }
+
+      .btn-next-step {
+        background: linear-gradient(135deg, #22c55e, #15803d);
+        color: #fff; border: none;
+        padding: 0.8rem 2rem; border-radius: 16px;
+        font-size: 1rem; font-weight: 800; font-family: inherit;
+        cursor: pointer; transition: opacity 0.2s;
+      }
+      .btn-next-step:hover { opacity: 0.88; }
+      .btn-next-step:disabled { opacity: 0.4; cursor: default; }
+
+      .btn-back-step {
+        background: #f0fff4; color: #16532d;
+        border: 2px solid #86efac;
+        padding: 0.75rem 1.4rem; border-radius: 16px;
+        font-size: 0.95rem; font-weight: 700; font-family: inherit;
+        cursor: pointer;
+      }
+
+      /* Confetti */
+      #confettiCanvas { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:999; }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <a class="back-link" href="steam.html">← العلوم</a>
+        <h1>🏗️ تحدي المكتشف</h1>
+      </header>
+
+      <section class="hero-card" style="margin-bottom:1.2rem">
+        <div class="hero-content">
+          <p class="hero-title">اصنع مأوى لحيوان من مواد معاد تدويرها!</p>
+          <p class="hero-text">هندسة + فنون + حب الطبيعة = مشروع رائع تفخر به.</p>
+        </div>
+        <div class="hero-illustration">🏡</div>
+      </section>
+
+      <!-- Steps bar -->
+      <div class="steps-bar">
+        <div class="step-dot active" id="dot1">١</div>
+        <div class="step-line" id="line1"></div>
+        <div class="step-dot" id="dot2">٢</div>
+        <div class="step-line" id="line2"></div>
+        <div class="step-dot" id="dot3">٣</div>
+        <div class="step-line" id="line3"></div>
+        <div class="step-dot" id="dot4">٤</div>
+      </div>
+
+      <!-- ══ STEP 1: Choose Animal ══ -->
+      <div class="screen active" id="screen1">
+        <p class="screen-title">الخطوة ١: اختر الحيوان 🐾</p>
+        <p class="screen-sub">أي حيوان تريد أن تبني له مأوى دافئاً وآمناً؟</p>
+        <div class="animal-grid" id="animalGrid"></div>
+        <div class="nav-btns">
+          <button class="btn-next-step" id="btn1" disabled onclick="goStep(2)">التالي: اجمع المواد ←</button>
+        </div>
+      </div>
+
+      <!-- ══ STEP 2: Materials ══ -->
+      <div class="screen" id="screen2">
+        <p class="screen-title">الخطوة ٢: اجمع المواد ♻️</p>
+        <p class="screen-sub">اختر المواد المتوفرة عندك في البيت (٣ على الأقل)</p>
+        <div class="materials-grid" id="matsGrid"></div>
+        <p class="mat-hint" id="matHint">اخترت <strong id="matCount">0</strong> مواد — تحتاج ٣ على الأقل</p>
+        <div class="nav-btns">
+          <button class="btn-back-step" onclick="goStep(1)">← رجوع</button>
+          <button class="btn-next-step" id="btn2" disabled onclick="goStep(3)">التالي: ورشة العمل ←</button>
+        </div>
+      </div>
+
+      <!-- ══ STEP 3: Workshop ══ -->
+      <div class="screen" id="screen3">
+        <p class="screen-title">الخطوة ٣: ورشة العمل 🔨🎨</p>
+        <p class="screen-sub">اختر دورك وابدأ البناء! يمكنك التبديل بين المهندس والفنان.</p>
+        <div class="role-tabs">
+          <button class="role-tab engineer active" onclick="showRole('engineer')">🔨 المهندس</button>
+          <button class="role-tab artist"   onclick="showRole('artist')">🎨 الفنان</button>
+        </div>
+        <div class="steps-list engineer" id="workshopSteps"></div>
+        <div class="nav-btns">
+          <button class="btn-back-step" onclick="goStep(2)">← رجوع</button>
+          <button class="btn-next-step" onclick="goStep(4)">التالي: معرض الإنجاز ←</button>
+        </div>
+      </div>
+
+      <!-- ══ STEP 4: Gallery & Badge ══ -->
+      <div class="screen" id="screen4">
+        <p class="screen-title">الخطوة ٤: معرض الإنجاز 🌟</p>
+        <p class="screen-sub">التقط صورة لمأواك الجميل وافتح وسامك الذهبي!</p>
+
+        <label class="upload-area" id="uploadArea">
+          <div class="upload-icon">📸</div>
+          <div class="upload-text">اضغط هنا لرفع صورة مشروعك</div>
+          <input type="file" accept="image/*" id="photoInput" onchange="handlePhoto(this)">
+        </label>
+        <img id="previewImg" class="preview-img" alt="مشروعك">
+
+        <div class="badge-wrap" id="badgeWrap">
+          <div class="badge-circle">🏅</div>
+          <p class="badge-title">🎉 وسام مهندس الطبيعة!</p>
+          <p class="badge-sub" id="badgeSub">أحسنت! صنعت مأوى رائعاً بأدوات معاد تدويرها.</p>
+          <button class="btn-next-step" style="margin-top:0.3rem" onclick="window.print()">🖨️ اطبع الوسام</button>
+        </div>
+
+        <div class="nav-btns" style="margin-top:0.8rem">
+          <button class="btn-back-step" onclick="goStep(3)">← رجوع</button>
+          <button class="btn-next-step" onclick="restart()">🔄 تحدٍّ جديد</button>
+        </div>
+      </div>
+
+    </main>
+
+    <canvas id="confettiCanvas"></canvas>
+    <div id="toast" class="toast" aria-live="polite" hidden></div>
+    <script src="script.js"></script>
+    <script>
+      // ── Data ────────────────────────────────────────────
+      const animals = [
+        {
+          name: "العصفور",
+          emoji: "🐦",
+          wikiTitle: "House_sparrow",
+          need: "مأوى معلّق ومقاوم للمطر، مع فتحة صغيرة للدخول",
+          engineerSteps: [
+            "اصنع صندوقاً من الكرتون المقوى وثبّت جوانبه جيداً باللاصق",
+            "اصنع فتحة دائرية بقطر ٤ سم في الواجهة للدخول",
+            "علّق الصندوق بخيط متين في مكان عالٍ بعيداً عن القطط",
+            "تأكد أن السقف مائل قليلاً حتى لا يتجمع المطر"
+          ],
+          artistSteps: [
+            "لوّن الصندوق بألوان الطبيعة: أخضر، بني، أصفر",
+            "ارسم أوراق وفروع على الجدران لتبدو كعشٍّ طبيعي",
+            "أضف بعض الريش الصغير أو الخيوط حول المدخل للتزيين",
+            "اكتب اسمك وتاريخ صنعك للمأوى على الجانب"
+          ]
+        },
+        {
+          name: "القطة",
+          emoji: "🐱",
+          wikiTitle: "Cat",
+          need: "مأوى دافئ على الأرض، ناعم من الداخل ومظلّل",
+          engineerSteps: [
+            "خذ صندوقاً كبيراً من الكرتون واقطع له باباً واسعاً",
+            "ضع داخله طبقتين من الورق المجعّد لعزل البرد",
+            "أضف غطاءً من البلاستيك على السقف لمنع البلل",
+            "تأكد أن الصندوق ثابت ولا يتحرك بسهولة"
+          ],
+          artistSteps: [
+            "لوّن الخارج بألوان مبهجة تختارها أنت",
+            "ارسم نوافذ وأبواب زخرفية لتبدو كبيتٍ صغير",
+            "ضع وسادة قديمة ناعمة بالداخل للراحة",
+            "أضف اسم القطة على اللافتة أمام المأوى"
+          ]
+        },
+        {
+          name: "الأرنب",
+          emoji: "🐰",
+          wikiTitle: "Rabbit",
+          need: "مأوى دافئ على الأرض، واسع ومظلم من الداخل",
+          engineerSteps: [
+            "خذ صندوقين كرتونيين: الأكبر للغرفة والأصغر كممر دخول",
+            "وصّل الصندوقين بفتحة تمرّ من أحدهما للآخر",
+            "اجعل الأرضية مغطاة بالورق أو القماش القديم",
+            "تأكد أن المأوى خفيف الوزن سهل النقل"
+          ],
+          artistSteps: [
+            "لوّن الخارج بالأخضر والبني لتبدو كجحر طبيعي",
+            "ارسم جزراً وعشباً على الجدران الخارجية",
+            "أضف بعض فروع النباتات الجافة للتزيين",
+            "اصنع لافتة صغيرة: 'بيت الأرنب السعيد'"
+          ]
+        },
+        {
+          name: "الدجاجة",
+          emoji: "🐔",
+          wikiTitle: "Chicken",
+          need: "مأوى آمن من الحيوانات، واسع مع مكان للبيض",
+          engineerSteps: [
+            "اصنع هيكلاً مستطيلاً كبيراً من كرتون مضاعف",
+            "أضف عصا خشبية أفقية بالداخل للجلوس عليها",
+            "اصنع صندوقاً صغيراً منفصلاً بداخله كمكان للبيض",
+            "تأكد أن الجدران مثبّتة جيداً بشريط لاصق قوي"
+          ],
+          artistSteps: [
+            "لوّن المأوى بألوان المزرعة: أحمر، أبيض، أصفر",
+            "ارسم نوافذ صغيرة وأبواباً خشبية",
+            "أضف ورقة خضراء صناعية على السقف كالعشب",
+            "ارسم دجاجات صغيرة على الجدران كديكور"
+          ]
+        }
+      ];
+
+      const materials = [
+        { emoji: "📦", name: "صندوق كرتون" },
+        { emoji: "🍶", name: "زجاجة بلاستيكية" },
+        { emoji: "🧶", name: "خيوط وحبال" },
+        { emoji: "🎨", name: "ألوان وطلاء" },
+        { emoji: "✂️", name: "مقص" },
+        { emoji: "🩹", name: "شريط لاصق" },
+        { emoji: "🗞️", name: "صحف وورق قديم" },
+        { emoji: "🪵", name: "أعواد خشبية" },
+        { emoji: "🧦", name: "قماش قديم" },
+        { emoji: "🍂", name: "أغصان وأوراق جافة" },
+        { emoji: "🪣", name: "وعاء بلاستيكي" },
+        { emoji: "💊", name: "أنابيب كرتونية" },
+      ];
+
+      // ── State ───────────────────────────────────────────
+      let selectedAnimal = null;
+      let selectedMats   = new Set();
+      let currentRole    = "engineer";
+      let currentStep    = 1;
+
+      // ── Confetti ─────────────────────────────────────────
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx    = canvas.getContext("2d");
+      const COLORS = ["#22c55e","#facc15","#f97316","#ec4899","#818cf8","#38bdf8"];
+      let particles = [], animId = null;
+
+      function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+      resize(); addEventListener("resize", resize);
+
+      function launchConfetti() {
+        resize(); particles = [];
+        for (let i = 0; i < 140; i++) particles.push({
+          x: Math.random() * canvas.width, y: Math.random() * canvas.height * 0.3 - 20,
+          r: Math.random() * 7 + 3, color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          tilt: Math.random() * 10 - 5, tiltS: Math.random() * 0.15 + 0.05,
+          speed: Math.random() * 3 + 2, opacity: 1,
+          shape: Math.random() > 0.5 ? "circle" : "rect"
+        });
+        if (animId) cancelAnimationFrame(animId);
+        (function loop() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          let alive = false;
+          particles.forEach(p => {
+            p.y += p.speed; p.tilt += p.tiltS; p.opacity = Math.max(0, p.opacity - 0.008);
+            if (p.y < canvas.height && p.opacity > 0) alive = true;
+            ctx.save(); ctx.globalAlpha = p.opacity; ctx.fillStyle = p.color;
+            ctx.translate(p.x + p.r, p.y + p.r); ctx.rotate(p.tilt);
+            if (p.shape === "circle") { ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI*2); ctx.fill(); }
+            else { ctx.fillRect(-p.r, -p.r/2, p.r*2, p.r); }
+            ctx.restore();
+          });
+          if (alive) animId = requestAnimationFrame(loop);
+          else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        })();
+      }
+
+      // ── Steps bar ───────────────────────────────────────
+      function updateBar(step) {
+        for (let i = 1; i <= 4; i++) {
+          const d = document.getElementById("dot" + i);
+          d.className = "step-dot" + (i < step ? " done" : i === step ? " active" : "");
+          if (i < 4) {
+            document.getElementById("line" + i).className = "step-line" + (i < step ? " done" : "");
+          }
+        }
+      }
+
+      function goStep(n) {
+        document.getElementById("screen" + currentStep).classList.remove("active");
+        currentStep = n;
+        document.getElementById("screen" + n).classList.add("active");
+        updateBar(n);
+        if (n === 3) renderWorkshop();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // ── Step 1: Animals ──────────────────────────────────
+      function buildAnimals() {
+        const grid = document.getElementById("animalGrid");
+        animals.forEach((a, i) => {
+          const card = document.createElement("div");
+          card.className = "animal-card";
+          card.onclick = () => selectAnimal(i);
+          card.id = "acard-" + i;
+
+          const box = document.createElement("div");
+          box.className = "animal-img-box";
+          box.textContent = a.emoji;
+
+          const img = document.createElement("img");
+          img.alt = a.name;
+          img.onload = () => { img.classList.add("vis"); box.childNodes[0].nodeValue = ""; };
+          fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(a.wikiTitle)}`)
+            .then(r => r.json()).then(d => {
+              const url = d.thumbnail?.source;
+              if (url) img.src = url;
+            }).catch(() => {});
+          box.appendChild(img);
+
+          card.innerHTML = "";
+          card.appendChild(box);
+          card.innerHTML += `<div class="animal-name">${a.name}</div><div class="animal-need">${a.need}</div>`;
+          card.insertBefore(box, card.firstChild);
+
+          grid.appendChild(card);
+        });
+      }
+
+      function selectAnimal(i) {
+        selectedAnimal = i;
+        document.querySelectorAll(".animal-card").forEach((c, j) =>
+          c.classList.toggle("selected", j === i));
+        document.getElementById("btn1").disabled = false;
+      }
+
+      // ── Step 2: Materials ────────────────────────────────
+      function buildMaterials() {
+        const grid = document.getElementById("matsGrid");
+        materials.forEach((m, i) => {
+          const card = document.createElement("div");
+          card.className = "mat-card";
+          card.id = "mcard-" + i;
+          card.onclick = () => toggleMat(i, card);
+          card.innerHTML = `
+            <div class="mat-check">✓</div>
+            <div class="mat-emoji">${m.emoji}</div>
+            <div class="mat-name">${m.name}</div>`;
+          grid.appendChild(card);
+        });
+      }
+
+      function toggleMat(i, card) {
+        if (selectedMats.has(i)) { selectedMats.delete(i); card.classList.remove("checked"); }
+        else { selectedMats.add(i); card.classList.add("checked"); }
+        document.getElementById("matCount").textContent = selectedMats.size;
+        document.getElementById("btn2").disabled = selectedMats.size < 3;
+      }
+
+      // ── Step 3: Workshop ─────────────────────────────────
+      function renderWorkshop() {
+        if (selectedAnimal === null) return;
+        const a = animals[selectedAnimal];
+        showRole(currentRole, a);
+      }
+
+      function showRole(role, animal) {
+        currentRole = role;
+        const a = animal || animals[selectedAnimal];
+        document.querySelectorAll(".role-tab").forEach(t =>
+          t.classList.toggle("active", t.classList.contains(role)));
+
+        const list = document.getElementById("workshopSteps");
+        list.className = "steps-list " + role;
+        const steps = role === "engineer" ? a.engineerSteps : a.artistSteps;
+
+        list.innerHTML = steps.map((s, i) => `
+          <div class="work-step">
+            <div class="work-step-num">${i + 1}</div>
+            <div class="work-step-text">${s}</div>
+          </div>`).join("");
+      }
+
+      // ── Step 4: Photo & Badge ────────────────────────────
+      function handlePhoto(input) {
+        if (!input.files || !input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = document.getElementById("previewImg");
+          img.src = e.target.result;
+          img.style.display = "block";
+          setTimeout(() => {
+            document.getElementById("badgeSub").textContent =
+              `أحسنت يا مهندس الطبيعة! صنعت مأوى رائعاً لـ${animals[selectedAnimal].name}.`;
+            document.getElementById("badgeWrap").classList.add("show");
+            launchConfetti();
+            speakArabic("تهانيّ! لقد أتممت تحدي المكتشف الصغير وصنعت مأوى رائعاً. أنت الآن مهندس الطبيعة!");
+          }, 500);
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+
+      // ── Reset ────────────────────────────────────────────
+      function restart() {
+        selectedAnimal = null; selectedMats.clear(); currentRole = "engineer";
+        document.querySelectorAll(".animal-card").forEach(c => c.classList.remove("selected"));
+        document.querySelectorAll(".mat-card").forEach(c => c.classList.remove("checked"));
+        document.getElementById("matCount").textContent = "0";
+        document.getElementById("btn1").disabled = true;
+        document.getElementById("btn2").disabled = true;
+        document.getElementById("previewImg").style.display = "none";
+        document.getElementById("badgeWrap").classList.remove("show");
+        goStep(1);
+      }
+
+      // ── Init ─────────────────────────────────────────────
+      buildAnimals();
+      buildMaterials();
+    </script>
+  </body>
+</html>

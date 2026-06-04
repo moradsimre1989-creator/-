@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024" height="768" xmlns="http://www.w3.org/2000/svg">
+  <rect width="100%" height="100%" fill="#F6F0E8"/>
+  <!-- Header -->
+  <rect x="20" y="20" width="984" height="80" rx="10" fill="#FFFFFF" stroke="#DDD"/>
+  <text x="60" y="65" font-size="24" fill="#5C8A4B">لوحة القيادة — مرحباً يا طالب!</text>
+  <!-- Guide character -->
+  <circle cx="920" cy="60" r="28" fill="#A7D48C" />
+  <!-- Grid cards -->
+  <g id="cards">
+    <rect x="40" y="120" width="300" height="160" rx="12" fill="#FFFFFF" stroke="#E6E6E6"/>
+    <text x="70" y="160" font-size="18" fill="#333">🧬 زاوية STEAM</text>
+
+    <rect x="362" y="120" width="300" height="160" rx="12" fill="#FFFFFF" stroke="#E6E6E6"/>
+    <text x="392" y="160" font-size="18" fill="#333">🦁 أطلس الحيوانات</text>
+
+    <rect x="684" y="120" width="300" height="160" rx="12" fill="#FFFFFF" stroke="#E6E6E6"/>
+    <text x="714" y="160" font-size="18" fill="#333">🌿 واحة النباتات</text>
+
+    <rect x="40" y="300" width="300" height="160" rx="12" fill="#FFFFFF" stroke="#E6E6E6"/>
+    <text x="70" y="340" font-size="18" fill="#333">🎮 الألعاب التعليمية</text>
+
+    <rect x="362" y="300" width="300" height="160" rx="12" fill="#FFFFFF" stroke="#E6E6E6"/>
+    <text x="392" y="340" font-size="18" fill="#333">👥 تواصل ومشاركة</text>
+
+    <rect x="684" y="300" width="300" height="160" rx="12" fill="#FFFFFF" stroke="#E6E6E6"/>
+    <text x="714" y="340" font-size="18" fill="#333">🏆 معرض المشاريع</text>
+  </g>
+
+  <!-- Footer nav -->
+  <rect x="0" y="700" width="1024" height="68" fill="#FFFFFF" stroke="#DDD"/>
+  <text x="80" y="740" font-size="16" fill="#666">Home</text>
+  <text x="240" y="740" font-size="16" fill="#666">Games</text>
+  <text x="400" y="740" font-size="16" fill="#666">Upload</text>
+  <text x="560" y="740" font-size="16" fill="#666">Messages</text>
+  <text x="720" y="740" font-size="16" fill="#666">Profile</text>
+</svg>

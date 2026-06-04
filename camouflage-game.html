@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>أبطال التمويه</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .top-bar {
+        display:flex; align-items:center; gap:.7rem;
+        background:#fff; border-radius:14px; padding:.55rem .9rem;
+        box-shadow:0 2px 10px rgba(0,0,0,.08);
+        border:1px solid rgba(22,163,74,.18); margin-bottom:.8rem;
+      }
+      .timer-wrap { display:flex; align-items:center; gap:.5rem; flex:1; }
+      .timer-bar-bg { flex:1; height:12px; background:#e8f5e9; border-radius:99px; overflow:hidden; }
+      .timer-bar { height:100%; border-radius:99px;
+        background:linear-gradient(90deg,#22c55e,#16a34a);
+        transition:width .2s linear, background .3s; }
+      .timer-bar.warn { background:linear-gradient(90deg,#f97316,#ef4444); }
+      .timer-num { font-size:1rem; font-weight:900; color:#18392c; min-width:28px; }
+      .score-pill { background:#f0fff4; border:1.5px solid #86efac; border-radius:99px;
+        padding:.25rem .75rem; font-size:.88rem; font-weight:800; color:#16a34a; }
+      .hint-btn { background:linear-gradient(135deg,#fbbf24,#f59e0b); color:#fff; border:none;
+        border-radius:99px; padding:.35rem .9rem; font-size:.85rem; font-weight:800;
+        font-family:inherit; cursor:pointer; white-space:nowrap; }
+      .hint-btn:disabled { opacity:.4; cursor:default; }
+
+      .targets-bar { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap;
+        background:#fff; border-radius:14px; padding:.5rem .8rem;
+        box-shadow:0 2px 8px rgba(0,0,0,.07); border:1px solid rgba(22,163,74,.15);
+        margin-bottom:.7rem; }
+      .targets-lbl { font-size:.78rem; font-weight:700; color:#55684c; flex-shrink:0; }
+      .target-chip { background:#f0fff4; border:2px solid rgba(22,163,74,.3);
+        border-radius:10px; padding:.18rem .5rem; font-size:1rem;
+        display:flex; align-items:center; gap:.25rem; transition:all .3s; }
+      .target-chip span { font-size:.72rem; font-weight:700; color:#18392c; }
+      .target-chip.found { opacity:.4; text-decoration:line-through;
+        border-color:#16a34a; background:#dcfce7; }
+
+      .scene-outer {
+        position:relative; border-radius:22px; overflow:hidden;
+        box-shadow:0 10px 40px rgba(0,0,0,.25);
+        border:3px solid rgba(255,255,255,.3);
+        margin-bottom:.8rem; cursor:crosshair; user-select:none;
+      }
+      .scene-img {
+        width:100%; display:block;
+        min-height:280px; max-height:440px;
+        object-fit:cover; filter:brightness(.88) saturate(1.1);
+      }
+      .scene-placeholder {
+        width:100%; min-height:280px;
+        display:flex; align-items:center; justify-content:center;
+        font-size:7rem;
+      }
+      .spots-layer {
+        position:absolute; inset:0; width:100%; height:100%;
+      }
+
+      .a-spot {
+        position:absolute; cursor:pointer; border-radius:50%;
+        display:flex; align-items:center; justify-content:center;
+        opacity:.18; filter:var(--cf);
+        animation:breathe 3.5s ease-in-out infinite;
+        transition:opacity .2s, filter .2s;
+      }
+      .a-spot:hover { opacity:.32 !important; }
+      @keyframes breathe {
+        0%,100% { opacity:.18; } 50% { opacity:.26; }
+      }
+
+      .a-spot.hint-on { animation:hintFlash 1.1s ease-in-out 3 !important; }
+      @keyframes hintFlash {
+        0%,100% { opacity:.18; filter:var(--cf); }
+        50%     { opacity:.8;  filter:brightness(1.4) drop-shadow(0 0 12px #facc15); }
+      }
+
+      .a-spot.found {
+        opacity:1 !important; filter:drop-shadow(0 0 14px #22c55e) brightness(1.1) !important;
+        animation:foundPop .55s cubic-bezier(.34,1.56,.64,1) forwards !important;
+        cursor:default;
+      }
+      @keyframes foundPop {
+        0%  { transform:scale(1); }
+        45% { transform:scale(1.6); }
+        72% { transform:scale(.9); }
+        100%{ transform:scale(1.2); }
+      }
+
+      .find-ring {
+        position:absolute; border-radius:50%; pointer-events:none; z-index:20;
+        border:4px solid #22c55e;
+        box-shadow:0 0 22px #22c55e;
+        animation:ringOut .65s ease-out forwards;
+      }
+      @keyframes ringOut { to { transform:scale(2.4); opacity:0; } }
+
+      .bad-ripple {
+        position:absolute; border-radius:50%; pointer-events:none; z-index:20;
+        border:3px solid rgba(239,68,68,.7);
+        animation:ripOut .45s ease-out forwards;
+      }
+      @keyframes ripOut { to { transform:scale(2.6); opacity:0; } }
+
+      .level-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:.9rem; }
+      .level-card { background:#fff; border:2px solid rgba(22,163,74,.2);
+        border-radius:18px; overflow:hidden; cursor:pointer;
+        transition:all .22s; box-shadow:0 3px 14px rgba(0,0,0,.08); }
+      .level-card:hover { transform:translateY(-4px); border-color:#22c55e;
+        box-shadow:0 12px 28px rgba(22,163,74,.2); }
+      .lc-img { width:100%; aspect-ratio:16/9; background:#d1fae5;
+        display:flex; align-items:center; justify-content:center;
+        font-size:3.5rem; overflow:hidden; position:relative; }
+      .lc-img img { position:absolute; inset:0; width:100%; height:100%;
+        object-fit:cover; display:none; }
+      .lc-img img.vis { display:block; }
+      .lc-body { padding:.65rem .8rem; }
+      .lc-name { font-size:.93rem; font-weight:800; color:#18392c; margin:0 0 .18rem; }
+      .lc-desc { font-size:.75rem; color:#55684c; margin:0; }
+      .lc-diff { font-size:.72rem; font-weight:700; margin-top:.25rem; }
+      .d-easy   { color:#16a34a; }
+      .d-medium { color:#d97706; }
+      .d-hard   { color:#ef4444; }
+
+      .v-overlay { display:none; position:fixed; inset:0;
+        background:rgba(0,0,0,.6); z-index:900;
+        align-items:center; justify-content:center; }
+      .v-overlay.show { display:flex; }
+      .v-box { background:#fff; border-radius:26px; padding:1.8rem 2rem;
+        text-align:center; max-width:330px; width:90%;
+        box-shadow:0 20px 60px rgba(0,0,0,.3);
+        animation:popIn .5s cubic-bezier(.34,1.56,.64,1); }
+      @keyframes popIn { from{transform:scale(0)} to{transform:scale(1)} }
+      .v-icon  { font-size:4rem; }
+      .v-title { font-size:1.3rem; font-weight:900; color:#18392c; margin:.4rem 0 .2rem; }
+      .v-score { font-size:1.9rem; font-weight:900; color:#16a34a; }
+      .v-sub   { font-size:.88rem; color:#55684c; margin:.2rem 0 0; }
+      .v-btns  { display:flex; gap:.5rem; justify-content:center; flex-wrap:wrap; margin-top:.8rem; }
+      .btn-vp { background:linear-gradient(135deg,#22c55e,#15803d); color:#fff; border:none;
+        padding:.72rem 1.5rem; border-radius:14px; font-size:.92rem; font-weight:800;
+        font-family:inherit; cursor:pointer; }
+      .btn-vs { background:#f0fff4; color:#16532d; border:2px solid #86efac;
+        padding:.68rem 1.2rem; border-radius:14px; font-size:.88rem; font-weight:700;
+        font-family:inherit; cursor:pointer; text-decoration:none; display:inline-block; }
+
+      .fb-toast { position:fixed; bottom:76px; left:50%; transform:translateX(-50%);
+        background:rgba(20,50,30,.92); backdrop-filter:blur(8px);
+        color:#fff; border-radius:14px; padding:.5rem 1.3rem;
+        font-size:.92rem; font-weight:700; opacity:0;
+        pointer-events:none; z-index:800; white-space:nowrap; transition:opacity .25s; }
+      .fb-toast.show { opacity:1; }
+
+      #confettiCanvas { position:fixed; inset:0; width:100%; height:100%;
+        pointer-events:none; z-index:902; }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <a class="back-link" href="games.html">← الألعاب</a>
+        <h1>🕵️ أبطال التمويه</h1>
+      </header>
+
+      <!-- SELECT -->
+      <div id="selScreen">
+        <section class="hero-card" style="margin-bottom:.9rem">
+          <div class="hero-content">
+            <p class="hero-title">ابحث عن الحيوانات المختبئة!</p>
+            <p class="hero-text">الحيوانات تموّه نفسها — ركّز جيداً واضغط عليها قبل انتهاء الوقت.</p>
+          </div>
+          <div class="hero-illustration">🦎</div>
+        </section>
+        <div class="level-grid" id="levelGrid"></div>
+      </div>
+
+      <!-- GAME -->
+      <div id="gameScreen" style="display:none">
+        <div class="top-bar">
+          <div class="timer-wrap">
+            <span style="font-size:1.2rem">⏱️</span>
+            <div class="timer-bar-bg"><div class="timer-bar" id="tBar"></div></div>
+            <span class="timer-num" id="tNum">30</span>
+          </div>
+          <span class="score-pill" id="sPill">⭐ ٠</span>
+          <button class="hint-btn" id="hBtn" onclick="useHint()">💡 تلميح</button>
+        </div>
+
+        <div class="targets-bar">
+          <span class="targets-lbl">🔍 ابحث عن:</span>
+          <div id="tgtsRow" style="display:flex;gap:.4rem;flex-wrap:wrap"></div>
+        </div>
+
+        <div class="scene-outer" id="sceneOuter">
+          <div class="scene-placeholder" id="scenePH">🌿</div>
+          <img class="scene-img" id="sceneImg" alt="" style="display:none" />
+          <div class="spots-layer" id="spotsLayer"></div>
+        </div>
+      </div>
+
+      <!-- VICTORY -->
+      <div class="v-overlay" id="vOver">
+        <div class="v-box">
+          <div class="v-icon"  id="vIcon">🏆</div>
+          <p   class="v-title" id="vTitle"></p>
+          <div class="v-score" id="vScore"></div>
+          <p   class="v-sub"   id="vSub"></p>
+          <div class="v-btns">
+            <button class="btn-vp" onclick="replayLv()">🔄 مجدداً</button>
+            <button class="btn-vs" onclick="goSelect()">← مستويات</button>
+            <a href="games.html" class="btn-vs">🏠</a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div class="fb-toast" id="fbToast"></div>
+    <canvas id="confettiCanvas"></canvas>
+    <div id="toast" class="toast" aria-live="polite" hidden></div>
+    <script src="script.js"></script>
+    <script>
+    const LEVELS = [
+      {
+        id:"jungle", name:"🌿 الغابة الاستوائية",
+        emoji:"🌿", diff:"سهل", dcls:"d-easy",
+        desc:"5 حيوانات مختبئة بين الأشجار",
+        wiki:"Tropical_rainforest", bg:"#14532d",
+        cf:"hue-rotate(95deg) saturate(.28) brightness(.62)",
+        time:40,
+        animals:[
+          {n:"الحرباء",e:"🦎",t:24,l:15,s:68},
+          {n:"الببغاء",e:"🦜",t:10,l:60,s:62},
+          {n:"الضفدع", e:"🐸",t:70,l:28,s:60},
+          {n:"الفراشة",e:"🦋",t:42,l:72,s:58},
+          {n:"الثعبان",e:"🐍",t:62,l:50,s:64},
+        ]
+      },
+      {
+        id:"desert", name:"🏜️ الصحراء الرملية",
+        emoji:"🏜️", diff:"متوسط", dcls:"d-medium",
+        desc:"5 حيوانات مختبئة في الرمال",
+        wiki:"Sahara", bg:"#92400e",
+        cf:"hue-rotate(18deg) saturate(.3) brightness(1.1) sepia(.5)",
+        time:35,
+        animals:[
+          {n:"العقرب", e:"🦂",t:68,l:22,s:62},
+          {n:"الثعبان",e:"🐍",t:38,l:60,s:66},
+          {n:"الجمل",  e:"🐪",t:16,l:32,s:70},
+          {n:"الثعلب",e:"🦊",t:54,l:74,s:62},
+          {n:"الوزغة",e:"🦎",t:30,l:14,s:56},
+        ]
+      },
+      {
+        id:"snow", name:"❄️ الثلوج القطبية",
+        emoji:"❄️", diff:"متوسط", dcls:"d-medium",
+        desc:"4 حيوانات مختبئة في الثلج",
+        wiki:"Arctic", bg:"#bae6fd",
+        cf:"brightness(1.65) saturate(.08) contrast(.75)",
+        time:35,
+        animals:[
+          {n:"الثعلب القطبي", e:"🦊",t:32,l:12,s:66},
+          {n:"الدب القطبي",   e:"🐻",t:50,l:62,s:72},
+          {n:"البومة البيضاء",e:"🦉",t:12,l:65,s:60},
+          {n:"الأرنب الأبيض", e:"🐰",t:72,l:40,s:58},
+        ]
+      },
+      {
+        id:"reef", name:"🪸 الشعاب المرجانية",
+        emoji:"🪸", diff:"صعب", dcls:"d-hard",
+        desc:"5 كائنات مختبئة في الشعاب",
+        wiki:"Coral_reef", bg:"#0c4a6e",
+        cf:"hue-rotate(195deg) saturate(.32) brightness(.58)",
+        time:30,
+        animals:[
+          {n:"الأخطبوط",    e:"🐙",t:34,l:18,s:68},
+          {n:"سمكة التمويه",e:"🐡",t:56,l:58,s:58},
+          {n:"نجمة البحر",  e:"⭐",t:72,l:30,s:56},
+          {n:"قنديل البحر", e:"🪼",t:18,l:68,s:60},
+          {n:"سلحفاة البحر",e:"🐢",t:46,l:78,s:66},
+        ]
+      },
+      {
+        id:"forest", name:"🍂 غابة الخريف",
+        emoji:"🍂", diff:"صعب", dcls:"d-hard",
+        desc:"5 حيوانات بين أوراق الخريف",
+        wiki:"Temperate_deciduous_forest", bg:"#7c2d12",
+        cf:"hue-rotate(28deg) saturate(.28) brightness(.62) contrast(.82)",
+        time:32,
+        animals:[
+          {n:"البومة",  e:"🦉",t:18,l:20,s:62},
+          {n:"السنجاب", e:"🐿️",t:46,l:65,s:58},
+          {n:"الغزال",  e:"🦌",t:20,l:55,s:72},
+          {n:"الثعلب",  e:"🦊",t:65,l:26,s:64},
+          {n:"النيص",   e:"🦔",t:72,l:62,s:56},
+        ]
+      },
+      {
+        id:"night", name:"🌙 الغابة الليلية",
+        emoji:"🌙", diff:"صعب جداً", dcls:"d-hard",
+        desc:"5 حيوانات ليلية في الظلام",
+        wiki:"Rainforest", bg:"#0f172a",
+        cf:"brightness(.38) saturate(.18) hue-rotate(240deg)",
+        time:45,
+        animals:[
+          {n:"البومة", e:"🦉",t:20,l:18,s:64},
+          {n:"الخفاش", e:"🦇",t:12,l:62,s:60},
+          {n:"الثعبان",e:"🐍",t:65,l:44,s:64},
+          {n:"الفهد",  e:"🐆",t:44,l:70,s:70},
+          {n:"الضفدع", e:"🐸",t:75,l:18,s:56},
+        ]
+      },
+    ];
+
+    /* ─── state ─── */
+    let curLv=null, foundN=0, score=0, tLeft=0, tInt=null, hintsLeft=2, isActive=false, t0=0;
+
+    /* ─── confetti ─── */
+    const cvs=document.getElementById("confettiCanvas"), cx=cvs.getContext("2d");
+    const COLS=["#22c55e","#facc15","#f97316","#ec4899","#818cf8","#38bdf8"];
+    function resz(){cvs.width=innerWidth;cvs.height=innerHeight;}
+    resz();addEventListener("resize",resz);
+    function boom(n=140){
+      resz();let p=[];
+      for(let i=0;i<n;i++)p.push({x:Math.random()*cvs.width,y:Math.random()*cvs.height*.25,
+        r:Math.random()*7+3,c:COLS[~~(Math.random()*COLS.length)],
+        tilt:Math.random()*12-6,ts:.09+Math.random()*.11,spd:Math.random()*3.5+2,op:1,sh:Math.random()>.5});
+      (function loop(){cx.clearRect(0,0,cvs.width,cvs.height);let alive=false;
+        p.forEach(q=>{q.y+=q.spd;q.tilt+=q.ts;q.op=Math.max(0,q.op-.009);
+          if(q.y<cvs.height&&q.op>0)alive=true;
+          cx.save();cx.globalAlpha=q.op;cx.fillStyle=q.c;
+          cx.translate(q.x+q.r,q.y+q.r);cx.rotate(q.tilt);
+          if(q.sh){cx.beginPath();cx.arc(0,0,q.r,0,Math.PI*2);cx.fill();}
+          else cx.fillRect(-q.r,-q.r/2,q.r*2,q.r);cx.restore();});
+        if(alive)requestAnimationFrame(loop);else cx.clearRect(0,0,cvs.width,cvs.height);})();
+    }
+
+    const AR=["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
+    const toAr=n=>String(n).split("").map(c=>AR[+c]||c).join("");
+
+    let _tt=null;
+    function toast(txt,ms=2200){
+      const el=document.getElementById("fbToast");
+      el.textContent=txt;el.classList.add("show");
+      clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove("show"),ms);
+    }
+
+    /* ─── screens ─── */
+    function goSelect(){
+      clearInterval(tInt);isActive=false;
+      document.getElementById("selScreen").style.display="";
+      document.getElementById("gameScreen").style.display="none";
+      document.getElementById("vOver").classList.remove("show");
+    }
+
+    /* ─── select ─── */
+    function buildSelect(){
+      const grid=document.getElementById("levelGrid");
+      grid.innerHTML="";
+      LEVELS.forEach((lv,i)=>{
+        const card=document.createElement("div");
+        card.className="level-card";
+        const thumb=document.createElement("div");
+        thumb.className="lc-img";
+        thumb.style.background=lv.bg;
+        thumb.textContent=lv.emoji;
+        const img=document.createElement("img");
+        img.alt=lv.name;
+        img.onload=()=>img.classList.add("vis");
+        fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(lv.wiki)}`)
+          .then(r=>r.json()).then(d=>{const s=d.thumbnail?.source;if(s)img.src=s;}).catch(()=>{});
+        thumb.appendChild(img);
+        const body=document.createElement("div");
+        body.className="lc-body";
+        body.innerHTML=`<div class="lc-name">${lv.name}</div>
+          <div class="lc-desc">${lv.desc}</div>
+          <div class="lc-diff ${lv.dcls}">● ${lv.diff}</div>`;
+        card.appendChild(thumb);card.appendChild(body);
+        card.onclick=()=>startLv(i);
+        grid.appendChild(card);
+      });
+    }
+
+    /* ─── start ─── */
+    function startLv(idx){
+      curLv=LEVELS[idx];foundN=0;score=0;hintsLeft=2;isActive=true;t0=Date.now();
+      document.getElementById("selScreen").style.display="none";
+      document.getElementById("gameScreen").style.display="";
+      document.getElementById("vOver").classList.remove("show");
+      document.getElementById("hBtn").disabled=false;
+      document.getElementById("hBtn").textContent="💡 تلميح";
+      buildScene();
+      buildTargets();
+      startTimer();
+    }
+
+    function replayLv(){if(curLv)startLv(LEVELS.indexOf(curLv));}
+
+    /* ─── scene ─── */
+    function buildScene(){
+      const lv=curLv;
+      const outer=document.getElementById("sceneOuter");
+      outer.style.background=lv.bg;
+      const ph=document.getElementById("scenePH");
+      const si=document.getElementById("sceneImg");
+      ph.textContent=lv.emoji;ph.style.display="flex";
+      si.style.display="none";si.src="";
+
+      fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(lv.wiki)}`)
+        .then(r=>r.json()).then(d=>{
+          const src=d.originalimage?.source||d.thumbnail?.source;
+          if(src){si.onload=()=>{ph.style.display="none";si.style.display="block";};si.src=src;}
+        }).catch(()=>{});
+
+      const layer=document.getElementById("spotsLayer");
+      layer.innerHTML="";
+
+      lv.animals.forEach((a,i)=>{
+        const sp=document.createElement("div");
+        sp.className="a-spot";
+        sp.id="sp"+i;
+        sp.dataset.i=i;
+        sp.style.cssText=`top:${a.t}%;left:${a.l}%;width:${a.s}px;height:${a.s}px;font-size:${~~(a.s*.68)}px;--cf:${lv.cf};`;
+        sp.textContent=a.e;
+        layer.appendChild(sp);
+      });
+
+      /* single delegated listener — reliable on all devices */
+      layer.onclick=(e)=>{
+        if(!isActive)return;
+        const sp=e.target.closest(".a-spot:not(.found)");
+        if(sp){ hitSpot(sp,parseInt(sp.dataset.i)); }
+        else   { badClick(e); }
+      };
+    }
+
+    /* ─── targets ─── */
+    function buildTargets(){
+      const row=document.getElementById("tgtsRow");
+      row.innerHTML="";
+      curLv.animals.forEach((a,i)=>{
+        const c=document.createElement("div");
+        c.className="target-chip";c.id="tc"+i;
+        c.innerHTML=`${a.e}<span>${a.n}</span>`;
+        row.appendChild(c);
+      });
+    }
+
+    /* ─── hit ─── */
+    function hitSpot(el,idx){
+      const a=curLv.animals[idx];
+      el.classList.add("found");
+      el.style.cssText+=";opacity:1;filter:none;";
+
+      const ring=document.createElement("div");
+      ring.className="find-ring";
+      ring.style.cssText=`width:${a.s}px;height:${a.s}px;top:${a.t}%;left:${a.l}%;`;
+      document.getElementById("spotsLayer").appendChild(ring);
+      setTimeout(()=>ring.remove(),750);
+
+      const tc=document.getElementById("tc"+idx);
+      if(tc)tc.classList.add("found");
+
+      foundN++;score+=15;
+      tLeft=Math.min(tLeft+6,curLv.time);
+      document.getElementById("sPill").textContent=`⭐ ${toAr(score)}`;
+      toast(`✅ وجدته! ${a.n} — +٦ ثوانٍ 🎉`);
+      speakArabic(`رائع! وجدت ${a.n}`);
+      if(foundN===curLv.animals.length)setTimeout(endLv,600);
+    }
+
+    /* ─── bad click ─── */
+    function badClick(e){
+      const rect=document.getElementById("sceneOuter").getBoundingClientRect();
+      const rp=document.createElement("div");
+      rp.className="bad-ripple";
+      rp.style.cssText=`width:44px;height:44px;left:${e.clientX-rect.left-22}px;top:${e.clientY-rect.top-22}px;`;
+      document.getElementById("spotsLayer").appendChild(rp);
+      setTimeout(()=>rp.remove(),550);
+    }
+
+    /* ─── hint ─── */
+    function useHint(){
+      if(!isActive||hintsLeft<=0)return;
+      const idx=curLv.animals.findIndex((_,i)=>!document.getElementById("sp"+i).classList.contains("found"));
+      if(idx<0)return;
+      hintsLeft--;
+      const btn=document.getElementById("hBtn");
+      btn.textContent=`💡 ${toAr(hintsLeft)}`;
+      if(hintsLeft===0)btn.disabled=true;
+      const sp=document.getElementById("sp"+idx);
+      sp.classList.add("hint-on");
+      setTimeout(()=>sp.classList.remove("hint-on"),3500);
+      speakArabic("انظر جيداً في المنطقة المضيئة!");
+    }
+
+    /* ─── timer ─── */
+    function startTimer(){
+      tLeft=curLv.time;updateTimer();
+      clearInterval(tInt);
+      tInt=setInterval(()=>{
+        tLeft=Math.max(0,tLeft-1);updateTimer();
+        if(tLeft===0){clearInterval(tInt);timeUp();}
+        if(tLeft===8&&foundN<curLv.animals.length&&hintsLeft>0)useHint();
+      },1000);
+    }
+    function updateTimer(){
+      const p=(tLeft/curLv.time)*100;
+      const b=document.getElementById("tBar");
+      b.style.width=p+"%";b.className="timer-bar"+(p<35?" warn":"");
+      document.getElementById("tNum").textContent=toAr(tLeft);
+    }
+    function timeUp(){
+      isActive=false;
+      toast("⏰ انتهى الوقت!");
+      speakArabic(`انتهى الوقت! وجدت ${toAr(foundN)} من ${toAr(curLv.animals.length)} حيوانات.`);
+      setTimeout(endLv,1300);
+    }
+
+    /* ─── end ─── */
+    function endLv(){
+      clearInterval(tInt);isActive=false;
+      const secs=Math.round((Date.now()-t0)/1000);
+      const all=foundN===curLv.animals.length;
+      document.getElementById("vIcon").textContent =all?"🏆":"🎖️";
+      document.getElementById("vTitle").textContent=all?"🌟 رائع! وجدت جميع الحيوانات!"
+        :`وجدت ${toAr(foundN)} من ${toAr(curLv.animals.length)}`;
+      document.getElementById("vScore").textContent=`⭐ ${toAr(score)} نقطة`;
+      document.getElementById("vSub").textContent  =`⏱️ في ${toAr(secs)} ثانية`;
+      document.getElementById("vOver").classList.add("show");
+      if(all){boom(180);speakArabic("مبروك! أنت بطل التمويه الحقيقي!");}
+      else speakArabic("أحسنت! حاول مرة أخرى لتجد جميع الحيوانات!");
+    }
+
+    buildSelect();
+    </script>
+  </body>
+</html>
